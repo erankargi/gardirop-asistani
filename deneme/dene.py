@@ -55,13 +55,10 @@ def cevabi_ayikla(yanit):
     return json.loads(metin)
 
 
-def sor(anahtar, model, foto):
+def istek_gonder(anahtar, model, girdi, sema):
     govde = {
-        "model": model, "store": False,
-        "input": [{"type": "text", "text": SORU},
-                  {"type": "image", "mime_type": "image/jpeg",
-                   "data": base64.b64encode(foto.read_bytes()).decode()}],
-        "response_format": {"type": "text", "mime_type": "application/json", "schema": SEMA},
+        "model": model, "store": False, "input": girdi,
+        "response_format": {"type": "text", "mime_type": "application/json", "schema": sema},
     }
     istek = urllib.request.Request(ADRES, json.dumps(govde).encode(), {
         "x-goog-api-key": anahtar, "Content-Type": "application/json", "Api-Revision": "2026-05-20"})
@@ -74,6 +71,13 @@ def sor(anahtar, model, foto):
                 time.sleep(10 * (deneme + 1))
                 continue
             raise RuntimeError(f"HTTP {h.code}: {h.read().decode(errors='replace')[:300]}") from None
+
+
+def sor(anahtar, model, foto):
+    return istek_gonder(anahtar, model, [
+        {"type": "text", "text": SORU},
+        {"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(foto.read_bytes()).decode()},
+    ], SEMA)
 
 
 def oku(dosya):

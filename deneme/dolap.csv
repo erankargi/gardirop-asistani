@@ -1,0 +1,30 @@
+no,ad,rol,hava,tarz
+01,gri tişört,üst,sıcak|ılık,günlük|spor
+02,sarı baskılı tişört,üst,sıcak|ılık,günlük
+03,beyaz düz tişört,üst,sıcak|ılık,günlük|spor
+04,lacivert desenli tişört,üst,sıcak|ılık,günlük
+05,açık mavi dar kot pantolon,alt,sıcak|ılık|soğuk,günlük
+06,mavi dar kot pantolon,alt,ılık|soğuk,günlük
+07,siyah düz pantolon,alt,sıcak|ılık|soğuk,günlük|iş|şık
+08,gri eşofman altı,alt,ılık|soğuk,spor
+10,siyah topuklu ayakkabı,ayakkabı,sıcak|ılık|soğuk,iş|şık
+11,siyah alçak topuklu ayakkabı,ayakkabı,sıcak|ılık|soğuk,günlük|iş|şık
+12,siyah spor ayakkabı,ayakkabı,sıcak|ılık|soğuk,günlük|spor
+13,pembe bol uzun kollu,üst,ılık|soğuk,günlük|şık
+14,beyaz V yaka kazak,üst,ılık|soğuk,günlük|iş|şık
+15,koyu çizgili uzun kollu,üst,ılık|soğuk,günlük
+16,mavi siyah şişme yelek,katman,ılık|soğuk,günlük|spor
+17,lacivert kapitone yelek,katman,ılık|soğuk,günlük
+18,sarı siyah şişme yelek,katman,ılık|soğuk,günlük|spor
+19,mavi beyaz çizgili gömlek,üst,sıcak|ılık|soğuk,günlük|iş|şık
+20,açık yeşil kareli kısa kollu gömlek,üst,sıcak|ılık,günlük
+21,açık mavi kısa kollu gömlek,üst,sıcak|ılık,günlük|iş
+22,beyaz baskılı kapüşonlu sweatshirt,üst,ılık|soğuk,günlük|spor
+23,turuncu fermuarlı kapüşonlu,katman,ılık|soğuk,günlük|spor
+24,koyu renk spor şort,alt,sıcak,günlük|spor
+25,kamuflaj desenli şort,alt,sıcak,günlük
+26,mavi şapka,şapka,sıcak|ılık,günlük|spor
+27,turkuaz şapka,şapka,sıcak|ılık,günlük|spor
+28,siyah blazer ceket,katman,ılık|soğuk,günlük|iş|şık
+29,mavi yazılı polo tişört,üst,sıcak|ılık,günlük|spor
+30,lila kalem etek,alt,sıcak|ılık,günlük|iş|şık

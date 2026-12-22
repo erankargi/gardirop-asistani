@@ -15,7 +15,7 @@
 | **Backend** | FastAPI, Render'da | Ücretsiz hâlinde 512 MB bellek, ilk açılış yavaş olabilir |
 | **Veritabanı ve fotoğraflar** | Supabase (PostgreSQL) | 500 MB veri, 1 GB dosya; 1 hafta kullanılmazsa durur |
 | **Hava durumu** | Open-Meteo | Denendi, anahtarsız çalıştı, 7 günlük tahmin veriyor. Ticari olmayan kullanım, günde 10.000 istekten az |
-| **Model** | Gemini ücretsiz katman; testle seçilecek | Adaylar: 3.5 Flash-Lite ve 3.8 Flash. Gönderilenleri Google kullanabilir, çalışanları görebilir |
+| **Model** | Gemini 3.5 Flash-Lite, ücretsiz katman | 30 fotoğrafın 28'inde tür ve rengi doğru bildi. Sınırı günde 500 istek; 3.8 Flash'ta 20 olduğu için o elendi. Gönderilenleri Google kullanabilir, çalışanları görebilir |
 | **Embedding (3. adım)** | Gemini Embedding 2 | Görsel de kabul ediyor, ücretsiz katmanı var. Denenmedi |
 
 **Mobil uygulama yapılmayacak.** Ücretsiz Apple hesabıyla iPhone'a kurulan uygulama 7 günde bir yenilenmek zorunda, App Store ücretli. Backend ayrı olduğu için sonradan eklenebilir.
@@ -88,9 +88,8 @@ Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kul
 Parça tanımanın doğruluğu etiketlenmiş fotoğraflarla ölçülecek (örneğin 100 fotoğrafta tür ve renk). Henüz ölçüm yok, rakam test yapılınca yazılacak.
 
 ## Sıradaki işler
-1. Google AI Studio'dan Gemini API anahtarı almak (Eran alacak; anahtar sohbete yazılmaz, repoya konmaz).
-2. 5-10 kıyafet görseliyle iki modeli karşılaştırmak. Aynı parçanın iki farklı fotoğrafı da olsun. Ücretsiz katman kullanılacağı için görsellerde kişisel bilgi olmasın.
-3. Sonuç iyiyse repo ve 1. adım.
+1. Kombin önerisini örnek dolapla denemek (`deneme/kombin.py`).
+2. Sonuç iyiyse 1. adım: parça ekleme ve dolabım ekranı.
 
 ## Repo açılınca kurulacaklar
 - Kısa bir `CLAUDE.md`: sadece koddan anlaşılmayan bilgiler ve test komutu.
@@ -100,4 +99,4 @@ Parça tanımanın doğruluğu etiketlenmiş fotoğraflarla ölçülecek (örne�
 - Aynı kontroller her PR'da CI'da çalışır. Birleştirmeyi Eran yapar.
 - Bu klasördeki `.claude/settings.json` güvenlik kuralları repoya da konur.
 
-**Denenmeyenler:** Gemini'nin kıyafet tanıması, tarayıcıda kırpma ekranı, iPhone'da web bildirimi, Render ve Supabase kurulumu.
+**Denenmeyenler:** ayna fotoğrafından tanıma, tarayıcıda kırpma ekranı, iPhone'da web bildirimi, Render ve Supabase kurulumu.
