@@ -1,12 +1,12 @@
 # Gardırop asistanı: proje planı
 
-Plan tarihi: 17 Aralık 2026. **Durum:** parça tanıma denendi (22 Aralık, `deneme/`), uygulama kodu yazılmadı.
+**Durum:** parça tanıma denendi (`deneme/`), uygulama kodu yazılmadı.
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
 ## Teknoloji kararları
 
-**Ana kural: ücret yok.** Hiçbir servise kart eklenmeyecek. Ücretsiz sınırlar 17 Aralık 2026'da servislerin sayfalarından bakıldı, değişebilir.
+**Ana kural: ücret yok.** Hiçbir servise kart eklenmeyecek. Ücretsiz sınırlar servislerin sayfalarından bakıldı, değişebilir.
 
 | Konu | Karar | Bilinmesi gereken |
 |---|---|---|

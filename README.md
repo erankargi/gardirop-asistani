@@ -14,7 +14,7 @@ Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önley
 | `PLAN.md` | Özellikler, adımlar, ekranlar, tablolar ve kurallar |
 | `deneme/` | Gemini ile kıyafet tanıma denemesi |
 
-## İlk ölçüm (22 Aralık 2026)
+## İlk ölçüm
 
 30 fotoğrafta tür ve ana renk soruldu.
 
