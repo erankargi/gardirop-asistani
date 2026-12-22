@@ -30,5 +30,21 @@
       "Bash(vercel deploy*)",
       "Bash(npx vercel deploy*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/commit-kapisi.sh",
+            "timeout": 180,
+            "statusMessage": "Kontroller çalışıyor"
+          }
+        ]
+      }
+    ]
   }
 }

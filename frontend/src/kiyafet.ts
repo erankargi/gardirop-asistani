@@ -1,0 +1,28 @@
+// Listeler backend/app/kiyafet.py ile aynı olmalı; backend testi bunu kontrol eder.
+export const TURLER = [
+  'tişört', 'polo', 'gömlek', 'uzun kollu', 'sweatshirt', 'ceket', 'yelek', 'mont',
+  'pantolon', 'şort', 'etek', 'elbise', 'ayakkabı', 'şapka', 'diğer',
+]
+export const RENKLER: Record<string, string> = {
+  siyah: '#1c1c1e', beyaz: '#ffffff', krem: '#f3e9d2', gri: '#9a9da1', lacivert: '#1d2b53', mavi: '#2f6fd6',
+  'açık mavi': '#a9cdf0', turkuaz: '#35b5b0', yeşil: '#3f8a4f', sarı: '#f1c933', turuncu: '#ec7f2b',
+  kırmızı: '#cf2f2f', pembe: '#ee7fae', lila: '#c9aee8', mor: '#6f3fa0', kahverengi: '#6d4a32', bej: '#d8c3a0',
+}
+export const MEVSIMLER = ['yaz', 'bahar', 'kış']
+export const TARZLAR = ['günlük', 'spor', 'iş', 'şık']
+
+export interface Ozellikler {
+  tur: string
+  renkler: string[]
+  mevsimler: string[]
+  tarzlar: string[]
+}
+
+/** "siyah ve sarı mont" */
+export const adi = (p: Pick<Ozellikler, 'tur' | 'renkler'>) => `${p.renkler.join(' ve ')} ${p.tur}`.trim()
+
+/** Seçiliyse çıkarır, değilse ekler. Sınır dolduysa en eski seçim düşer. */
+export function degistir(secili: string[], deger: string, enFazla = Infinity): string[] {
+  if (secili.includes(deger)) return secili.filter((d) => d !== deger)
+  return [...secili, deger].slice(-enFazla)
+}

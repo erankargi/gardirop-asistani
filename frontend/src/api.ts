@@ -1,0 +1,83 @@
+import type { Ozellikler } from './kiyafet'
+
+export type Kaynak = 'ayna' | 'galeri' | 'ekran'
+export interface Benzer {
+  id: number
+  tur: string
+  renkler: string[]
+  fotograf_id: number
+}
+export interface Oneri extends Ozellikler {
+  benzerler: Benzer[]
+}
+export interface Parca extends Ozellikler {
+  id: number
+  fotograf_id: number
+  giyme_sayisi: number
+}
+export interface ParcaDetayi extends Ozellikler {
+  id: number
+  fotograflar: number[]
+  giyme_sayisi: number
+  son_giyme: string | null
+}
+export interface Onaylanan extends Ozellikler {
+  oneri_no: number | null
+  mevcut_parca_id: number | null
+}
+
+export class ApiHatasi extends Error {
+  durum: number
+  constructor(mesaj: string, durum: number) {
+    super(mesaj)
+    this.durum = durum
+  }
+}
+
+async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<T> {
+  let yanit: Response
+  try {
+    yanit = await fetch(`/api${adres}`, {
+      method: metot,
+      headers: govde && !(govde instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+      body: govde instanceof FormData ? govde : govde ? JSON.stringify(govde) : undefined,
+    })
+  } catch {
+    throw new ApiHatasi('Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.', 0)
+  }
+  if (!yanit.ok) {
+    const detay = await yanit.json().then((j) => j.detail, () => null)
+    if (yanit.status === 401) window.dispatchEvent(new Event('oturum-bitti'))
+    throw new ApiHatasi(typeof detay === 'string' ? detay : 'Bir şeyler ters gitti. Tekrar dene.', yanit.status)
+  }
+  return (yanit.status === 204 ? undefined : await yanit.json()) as T
+}
+
+type Kisi = { eposta: string }
+
+export const api = {
+  ben: () => istek<Kisi>('GET', '/ben'),
+  kayit: (eposta: string, sifre: string) => istek<Kisi>('POST', '/kayit', { eposta, sifre }),
+  giris: (eposta: string, sifre: string) => istek<Kisi>('POST', '/giris', { eposta, sifre }),
+  cikis: () => istek<void>('POST', '/cikis'),
+  parcalar: (filtre: Record<string, string>) =>
+    istek<Parca[]>('GET', `/parcalar?${new URLSearchParams(Object.entries(filtre).filter(([, d]) => d))}`),
+  parca: (id: number) => istek<ParcaDetayi>('GET', `/parcalar/${id}`),
+  bekleyen: () => istek<{ id: number; kaynak: Kaynak }[]>('GET', '/fotograflar/bekleyen'),
+  yukle: (dosya: Blob, kaynak: Kaynak, kirpildi: boolean) => {
+    const f = new FormData()
+    f.set('dosya', dosya, 'fotograf.jpg')
+    f.set('kaynak', kaynak)
+    f.set('kirpildi', String(kirpildi))
+    return istek<{ id: number }>('POST', '/fotograflar', f)
+  },
+  tani: (id: number) => istek<{ hata: string | null; parcalar: Oneri[] }>('POST', `/fotograflar/${id}/tani`),
+  benzerler: (id: number, o: Ozellikler) =>
+    istek<Benzer[]>('POST', `/fotograflar/${id}/benzerler`, {
+      tur: o.tur, renkler: o.renkler, mevsimler: o.mevsimler, tarzlar: o.tarzlar,
+    }),
+  onayla: (id: number, parcalar: Onaylanan[]) => istek<{ parcalar: number[] }>('POST', `/fotograflar/${id}/onayla`, { parcalar }),
+  vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
+}
+
+export const fotografAdresi = (id: number) => `/api/fotograflar/${id}`

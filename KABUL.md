@@ -1,6 +1,6 @@
 # 1. adım ne zaman bitti sayılır?
 
-Durum: taslak, onay bekliyor. Her madde otomatik testle ya da telefonda denenerek kontrol edilir.
+Durum: liste onaylandı. A bölümünün 9 maddesi otomatik testlerde geçiyor (`backend/tests`, `frontend/e2e`); bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini ve gerçek fotoğrafla uygulama içinden henüz denenmedi. B bölümüne başlanmadı.
 
 ## A. Kendi bilgisayarında çalışan sürüm
 

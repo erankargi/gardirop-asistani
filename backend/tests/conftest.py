@@ -1,0 +1,93 @@
+import io
+import os
+import tempfile
+
+# Uygulama yüklenmeden önce: testler gerçek dolaba ve gerçek Gemini'ye dokunmaz.
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgresql:///gardirop_test")
+os.environ["FOTOGRAF_KLASORU"] = tempfile.mkdtemp()
+os.environ["GEMINI_API_KEY"] = ""
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app import giris
+from app.gemini import taniyici
+from app.kiyafet import Ozellikler
+from app.main import app
+from app.veritabani import havuz
+
+MONT = {"tur": "mont", "renkler": ["siyah"], "mevsimler": ["kış"], "tarzlar": ["günlük"]}
+KOT = {"tur": "pantolon", "renkler": ["mavi"], "mevsimler": ["bahar", "kış"], "tarzlar": ["günlük"]}
+
+
+class SahteGemini:
+    def __init__(self):
+        self.cevap, self.hata, self.gelen = [MONT], None, []
+
+    def __call__(self, jpeg):
+        self.gelen.append(jpeg)
+        if self.hata:
+            raise self.hata
+        return [Ozellikler.model_validate(p) for p in self.cevap]
+
+
+@pytest.fixture(scope="session")
+def sunucu():
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture(autouse=True)
+def temiz(sunucu):
+    with havuz.connection() as b:
+        b.execute("TRUNCATE kullanici RESTART IDENTITY CASCADE")
+    giris._yanlislar.clear()
+
+
+@pytest.fixture
+def gemini():
+    sahte = SahteGemini()
+    app.dependency_overrides[taniyici] = lambda: sahte
+    yield sahte
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def hesap(sunucu):
+    """Her çağrıda ayrı kullanıcı açar; çerezleri birbirine karışmaz."""
+
+    def ac(eposta):
+        c = TestClient(app)
+        assert c.post("/api/kayit", json={"eposta": eposta, "sifre": "deneme-sifre"}).status_code == 201
+        return c
+
+    return ac
+
+
+@pytest.fixture
+def ben(hesap):
+    return hesap("ben@ornek.test")
+
+
+def gorsel(bicim="JPEG", boyut=(400, 600), **ek):
+    d = io.BytesIO()
+    Image.new("RGB", boyut, "navy").save(d, bicim, **ek)
+    return d.getvalue()
+
+
+def yukle(c, kaynak="galeri", kirpildi=False, icerik=None):
+    return c.post(
+        "/api/fotograflar",
+        data={"kaynak": kaynak, "kirpildi": str(kirpildi).lower()},
+        files={"dosya": ("a.jpg", icerik or gorsel(), "image/jpeg")},
+    )
+
+
+def ekle(c, parcalar=None, kaynak="galeri"):
+    """Yükler, tanıtır ve onaylar; eklenen parçaların numaralarını verir."""
+    f = yukle(c, kaynak, kirpildi=True).json()["id"]
+    c.post(f"/api/fotograflar/{f}/tani")
+    y = c.post(f"/api/fotograflar/{f}/onayla", json={"parcalar": parcalar or [{**MONT, "oneri_no": 0}]})
+    assert y.status_code == 200, y.text
+    return y.json()["parcalar"]

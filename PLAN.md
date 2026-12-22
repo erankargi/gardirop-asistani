@@ -1,6 +1,6 @@
 # Gardırop asistanı: proje planı
 
-**Durum:** parça tanıma ve kombin önerisi denendi (`deneme/`), uygulama kodu yazılmadı.
+**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü yazıldı (`KABUL.md`, A bölümü). Yayına alınmadı.
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
@@ -65,7 +65,7 @@
 | Tablo | İçinde ne var? | Adım |
 |---|---|---|
 | **kullanici** | E-posta, şifrenin hash'i | 1 |
-| **parca** | Tür, renk, mevsim, tarz (günlük, spor, şık), marka, fiyat, temiz/kirlide | 1 (kirlide: 2) |
+| **parca** | Tür, renk, mevsim, tarz (günlük, spor, iş, şık) | 1 (marka, fiyat ve kirlide sonra) |
 | **fotograf** | Dosya yolu, kaynağı (ayna, galeri, ekran görüntüsü), tarih | 1 |
 | **parca_fotograf** | Hangi parça hangi fotoğrafta (çoka çok) | 1 |
 | **giyme** | Hangi parça hangi gün giyildi | 1 |
@@ -85,18 +85,16 @@
 Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kullanıcının düzeltmesi. Gerçek kullanımda parçaların kaçının doğru tanındığı buradan görülür.
 
 ## Ölçüm
-Parça tanımanın doğruluğu etiketlenmiş fotoğraflarla ölçülecek (örneğin 100 fotoğrafta tür ve renk). Henüz ölçüm yok, rakam test yapılınca yazılacak.
+Tür ve renk 30 fotoğrafta denendi, sonuç README'de. Mevsim, tarz ve ayna fotoğrafı etiketlenmiş fotoğraflarla ölçülecek; rakam o zaman yazılacak.
 
 ## Sıradaki işler
-1. 1. adım: parça ekleme ve dolabım ekranı.
-2. Kombin önerisinde son kombinleri de Gemini'ye göndermek; denemede aynı parçalara yöneldi.
+1. Mevsim, tarz ve ayna fotoğrafı tanımayı ölçmek.
+2. 1. adımı yayına almak (`KABUL.md`, B bölümü).
+3. Kombin önerisinde son kombinleri de Gemini'ye göndermek; denemede aynı parçalara yöneldi.
 
-## Repo açılınca kurulacaklar
-- Kısa bir `CLAUDE.md`: sadece koddan anlaşılmayan bilgiler ve test komutu.
-- Kod değişmeden önce, "bitti" ne demek onu anlatan az sayıda kabul testi. Eran okuyup onaylar.
-- Bütün kontrolleri çalıştıran tek komut: test, tip kontrolü, lint.
-- Commit kontrolü (hook): Claude commit atmak isteyince bu komut kendiliğinden çalışır. Hata varsa ya da `.env` gibi gizli dosya ekleniyorsa commit durur, Claude nedeni düzeltip yeniden dener.
+## Çalışma düzeni
+- `scripts/kontrol.sh` bütün kontrolleri tek komutla çalıştırır: test, tip kontrolü, lint, gizli anahtar taraması.
+- Claude commit atmak isteyince aynı komut kendiliğinden çalışır. Hata varsa ya da gizli dosya ekleniyorsa commit durur.
 - Aynı kontroller her PR'da CI'da çalışır. Birleştirmeyi Eran yapar.
-- Bu klasördeki `.claude/settings.json` güvenlik kuralları repoya da konur.
 
-**Denenmeyenler:** ayna fotoğrafından tanıma, tarayıcıda kırpma ekranı, iPhone'da web bildirimi, Render ve Supabase kurulumu.
+**Denenmeyenler:** ayna fotoğrafından tanıma, kırpma ekranının gerçek iPhone'da kullanımı, iPhone'da web bildirimi, Render ve Supabase kurulumu.
