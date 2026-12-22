@@ -202,7 +202,7 @@ def onayla(fotograf_id: int, onay: Onay, kullanici_id: Kullanici, b: Db) -> dict
         if p.mevcut_parca_id is not None:
             satir = tek(
                 b,
-                "SELECT id FROM parca WHERE id = %s AND kullanici_id = %s",
+                "SELECT id FROM parca WHERE id = %s AND kullanici_id = %s FOR KEY SHARE",  # silinemesin
                 (p.mevcut_parca_id, kullanici_id),
             )
             if not satir:

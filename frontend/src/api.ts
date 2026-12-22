@@ -53,6 +53,8 @@ async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<
   return (yanit.status === 204 ? undefined : await yanit.json()) as T
 }
 
+const yalnizOzellikler = ({ tur, renkler, mevsimler, tarzlar }: Ozellikler) => ({ tur, renkler, mevsimler, tarzlar })
+
 type Kisi = { eposta: string }
 
 export const api = {
@@ -63,6 +65,8 @@ export const api = {
   parcalar: (filtre: Record<string, string>) =>
     istek<Parca[]>('GET', `/parcalar?${new URLSearchParams(Object.entries(filtre).filter(([, d]) => d))}`),
   parca: (id: number) => istek<ParcaDetayi>('GET', `/parcalar/${id}`),
+  duzelt: (id: number, o: Ozellikler) => istek<void>('PUT', `/parcalar/${id}`, yalnizOzellikler(o)),
+  sil: (id: number) => istek<void>('DELETE', `/parcalar/${id}`),
   bekleyen: () => istek<{ id: number; kaynak: Kaynak }[]>('GET', '/fotograflar/bekleyen'),
   yukle: (dosya: Blob, kaynak: Kaynak, kirpildi: boolean) => {
     const f = new FormData()
@@ -73,9 +77,7 @@ export const api = {
   },
   tani: (id: number) => istek<{ hata: string | null; parcalar: Oneri[] }>('POST', `/fotograflar/${id}/tani`),
   benzerler: (id: number, o: Ozellikler) =>
-    istek<Benzer[]>('POST', `/fotograflar/${id}/benzerler`, {
-      tur: o.tur, renkler: o.renkler, mevsimler: o.mevsimler, tarzlar: o.tarzlar,
-    }),
+    istek<Benzer[]>('POST', `/fotograflar/${id}/benzerler`, yalnizOzellikler(o)),
   onayla: (id: number, parcalar: Onaylanan[]) => istek<{ parcalar: number[] }>('POST', `/fotograflar/${id}/onayla`, { parcalar }),
   vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
 }

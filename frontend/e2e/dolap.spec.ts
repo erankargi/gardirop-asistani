@@ -93,6 +93,29 @@ test('ayna fotoğrafı: kırp, tanı, düzelt, onayla, aynı parçayı bağla', 
   await expect(page.getByText('1 kez, en son')).toBeVisible()
   await expect(page.locator('.serit img')).toHaveCount(2)
   await page.screenshot({ path: 'node_modules/.tmp/detay.png' })
+
+  // 10: sonradan düzelt, vazgeç, sil
+  await page.getByRole('button', { name: 'Düzelt' }).click()
+  await page.getByRole('button', { name: 'gri', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'siyah ve gri pantolon' })).toBeVisible()
+  await page.getByRole('button', { name: 'Vazgeç' }).click()
+  await expect(page.getByRole('heading', { name: 'siyah pantolon', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Düzelt' }).click()
+  await page.getByRole('button', { name: 'siyah', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Kaydet' })).toBeDisabled() // renksiz kaydedilmez
+  await page.getByRole('button', { name: 'gri', exact: true }).click()
+  await page.screenshot({ path: 'node_modules/.tmp/duzelt.png', fullPage: true })
+  await page.getByRole('button', { name: 'Kaydet' }).click()
+  await expect(page.getByRole('button', { name: 'Parçayı sil' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'gri pantolon' })).toBeVisible()
+  page.once('dialog', (d) => d.dismiss())
+  await page.getByRole('button', { name: 'Parçayı sil' }).click()
+  await expect(page.getByRole('heading', { name: 'gri pantolon' })).toBeVisible()
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Parçayı sil' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'siyah ceket' })).toContainText('1 kez giyildi')
 })
 
 test('asistan yoğunken fotoğraf kaybolmaz, elle girilir', async ({ page }) => {

@@ -7,6 +7,7 @@ def test_giris_yapmadan_hicbir_seye_erisilmez(sunucu):
     sunucu.cookies.clear()
     for metot, adres in [
         ("GET", "/api/ben"), ("GET", "/api/parcalar"), ("GET", "/api/parcalar/1"),
+        ("PUT", "/api/parcalar/1"), ("DELETE", "/api/parcalar/1"),
         ("GET", "/api/fotograflar/bekleyen"), ("GET", "/api/fotograflar/1"), ("POST", "/api/fotograflar"),
         ("POST", "/api/fotograflar/1/tani"), ("POST", "/api/fotograflar/1/onayla"),
         ("POST", "/api/fotograflar/1/benzerler"), ("DELETE", "/api/fotograflar/1"),

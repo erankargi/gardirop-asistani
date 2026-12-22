@@ -35,6 +35,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .sade { background: none; border: 0; color: var(--soluk); text-decoration: underline; }
 
+.sil { color: #a3271a; }
 .giris form, .giris label { display: grid; gap: 6px; }
 .giris form { gap: 14px; }
 .giris p { margin: 0; }

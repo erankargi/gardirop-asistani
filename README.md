@@ -15,6 +15,7 @@ Hedeflenen iki soru:
 2. Gemini parçaları, renklerini, mevsimlerini ve tarzlarını önerir. Sen düzeltip onaylarsın.
 3. Dolapta aynı türde ve ortak renkte parça varsa "Bu, şu parça mı?" diye sorar. Evet dersen yeni parça açılmaz, fotoğraf ona eklenir.
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
+5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
 
 Gemini cevap vermezse fotoğraf kaybolmaz, bilgiler elle girilir. Seçilen görsel tanıma için Gemini'ye gider; ücretsiz katmanda Google bunu kullanabilir.
 

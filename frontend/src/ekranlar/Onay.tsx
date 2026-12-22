@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, fotografAdresi, type Benzer } from '../api'
-import { adi, degistir, MEVSIMLER, RENKLER, TARZLAR, TURLER, type Ozellikler } from '../kiyafet'
-import { Baslik, Benekler } from './ortak'
+import { adi, dolu, MEVSIMLER, TARZLAR, type Ozellikler } from '../kiyafet'
+import { Baslik, Benekler, OzellikFormu } from './ortak'
 
 interface Taslak extends Ozellikler {
   anahtar: number
@@ -16,7 +16,6 @@ interface Taslak extends Ozellikler {
 }
 
 const BOS: Ozellikler = { tur: '', renkler: [], mevsimler: [], tarzlar: [] }
-const dolu = (t: Ozellikler) => Boolean(t.tur && t.renkler.length && t.mevsimler.length && t.tarzlar.length)
 
 export default function Onay({ fotografId }: { fotografId: number }) {
   const [taslaklar, setTaslaklar] = useState<Taslak[]>([])
@@ -129,27 +128,7 @@ export default function Onay({ fotografId }: { fotografId: number }) {
           {t.benim && (
             <>
               {t.acik ? (
-                <>
-                  <label className="satir">
-                    Tür
-                    <select value={t.tur} onChange={(e) => ozellikDegisti(t, { tur: e.target.value })}>
-                      <option value="" disabled>Seç</option>
-                      {TURLER.map((x) => <option key={x}>{x}</option>)}
-                    </select>
-                  </label>
-                  <Secenekler
-                    ad="Renk" not="en fazla iki" secili={t.renkler} degerler={Object.keys(RENKLER)} renkli
-                    sec={(d) => ozellikDegisti(t, { renkler: degistir(t.renkler, d, 2) })}
-                  />
-                  <Secenekler
-                    ad="Mevsim" secili={t.mevsimler} degerler={MEVSIMLER}
-                    sec={(d) => ozellikDegisti(t, { mevsimler: degistir(t.mevsimler, d) })}
-                  />
-                  <Secenekler
-                    ad="Tarz" secili={t.tarzlar} degerler={TARZLAR}
-                    sec={(d) => ozellikDegisti(t, { tarzlar: degistir(t.tarzlar, d) })}
-                  />
-                </>
+                <OzellikFormu deger={t} degisti={(ek) => ozellikDegisti(t, ek)} />
               ) : (
                 <div className="ozet">
                   <span>{t.mevsimler.join(', ')} · {t.tarzlar.join(', ')}</span>
@@ -207,27 +186,5 @@ export default function Onay({ fotografId }: { fotografId: number }) {
         </>
       )}
     </main>
-  )
-}
-
-interface SecenekOzellikleri {
-  ad: string
-  not?: string
-  secili: string[]
-  degerler: string[]
-  renkli?: boolean
-  sec: (deger: string) => void
-}
-
-function Secenekler({ ad, not, secili, degerler, renkli, sec }: SecenekOzellikleri) {
-  return (
-    <div className="secenekler" role="group" aria-label={ad}>
-      <span>{ad}{not && <small> ({not})</small>}</span>
-      {degerler.map((d) => (
-        <button key={d} type="button" aria-pressed={secili.includes(d)} onClick={() => sec(d)}>
-          {renkli && <Benekler renkler={[d]} />} {d}
-        </button>
-      ))}
-    </div>
   )
 }

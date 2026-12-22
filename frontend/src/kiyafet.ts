@@ -21,6 +21,9 @@ export interface Ozellikler {
 /** "siyah ve sarı mont" */
 export const adi = (p: Pick<Ozellikler, 'tur' | 'renkler'>) => `${p.renkler.join(' ve ')} ${p.tur}`.trim()
 
+export const dolu = (o: Ozellikler) =>
+  Boolean(o.tur && o.renkler.length && o.mevsimler.length && o.tarzlar.length)
+
 /** Seçiliyse çıkarır, değilse ekler. Sınır dolduysa en eski seçim düşer. */
 export function degistir(secili: string[], deger: string, enFazla = Infinity): string[] {
   if (secili.includes(deger)) return secili.filter((d) => d !== deger)

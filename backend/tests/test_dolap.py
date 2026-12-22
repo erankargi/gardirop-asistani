@@ -30,6 +30,9 @@ def test_1_baskasinin_dolabi_gorunmez(hesap, gemini):
     assert baskasi.get("/api/parcalar").json() == []
     assert baskasi.get("/api/fotograflar/bekleyen").json() == []
     assert baskasi.get(f"/api/parcalar/{parca}").status_code == 404
+    assert baskasi.put(f"/api/parcalar/{parca}", json=KOT).status_code == 404
+    assert baskasi.delete(f"/api/parcalar/{parca}").status_code == 404
+    assert ben.get("/api/parcalar").json()[0]["tur"] == "mont"
     onay = {"parcalar": [MONT]}
     for f in (foto, bekleyen):
         assert baskasi.get(f"/api/fotograflar/{f}").status_code == 404
@@ -282,3 +285,35 @@ def test_9_anahtar_yoksa_istek_kaydedilmez(ben):
     f = yukle(ben).json()["id"]
     assert "kendin girebilirsin" in ben.post(f"/api/fotograflar/{f}/tani").json()["hata"]
     assert istekler() == []
+
+
+def test_10_parca_sonradan_duzeltilir(ben, gemini):
+    [parca] = ekle(ben)
+    assert istekler()[0]["duzeltildi"] is False
+    assert ben.put(f"/api/parcalar/{parca}", json=MONT).status_code == 204
+    assert istekler()[0]["duzeltildi"] is False  # değişiklik yoksa düzeltme sayılmaz
+    assert ben.put(f"/api/parcalar/{parca}", json={**KOT, "tur": "uçak"}).status_code == 422
+    assert ben.put(f"/api/parcalar/{parca}", json=KOT).status_code == 204
+    detay = ben.get(f"/api/parcalar/{parca}").json()
+    assert {k: detay[k] for k in KOT} == KOT and len(detay["fotograflar"]) == 1
+    assert istekler()[0]["duzeltildi"] is True
+
+
+def test_10_silinen_parcanin_fotografi_da_gider(ben, gemini):
+    klasor = Path(os.environ["FOTOGRAF_KLASORU"])
+    once = set(klasor.iterdir()) if klasor.exists() else set()
+    [mont] = ekle(ben)
+    yalniz = set(klasor.iterdir()) - once
+    _, kot = ekle(ben, [{**MONT, "oneri_no": 0, "mevcut_parca_id": mont}, KOT], "ayna")
+    ortak = set(klasor.iterdir()) - once - yalniz
+
+    assert ben.delete(f"/api/parcalar/{mont}").status_code == 204
+    assert ben.get(f"/api/parcalar/{mont}").status_code == 404
+    assert set(klasor.iterdir()) - once == ortak  # ayna fotoğrafı kotta hâlâ kullanılıyor
+    detay = ben.get(f"/api/parcalar/{kot}").json()
+    assert detay["giyme_sayisi"] == 1 and len(detay["fotograflar"]) == 1
+
+    assert ben.delete(f"/api/parcalar/{kot}").status_code == 204
+    assert set(klasor.iterdir()) == once
+    assert ben.delete(f"/api/parcalar/{kot}").status_code == 404
+    assert len(istekler()) == 2  # ölçüm kayıtları kalır
