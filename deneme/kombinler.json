@@ -1,0 +1,175 @@
+[
+ {
+  "parcalar": [
+   "03",
+   "05",
+   "12"
+  ],
+  "neden": "Hava otuz derece olduğu için okulda rahat etmen amacıyla ferah bir tişört ve spor ayakkabı seçtim.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 30,
+   "gok": "güneşli",
+   "yer": "okul"
+  }
+ },
+ {
+  "parcalar": [
+   "07",
+   "11",
+   "19"
+  ],
+  "neden": "Sıcak hava ve iş görüşmesi için profesyonel ve ferah bir kombin tercih edilmiştir.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 27,
+   "gok": "güneşli",
+   "yer": "iş görüşmesi"
+  }
+ },
+ {
+  "parcalar": [
+   "03",
+   "24",
+   "12"
+  ],
+  "neden": "Hava sıcak ve yürüyüş için rahat bir kombin oluşturuldu.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 25,
+   "gok": "parçalı bulutlu",
+   "yer": "yürüyüş"
+  }
+ },
+ {
+  "parcalar": [
+   "03",
+   "05",
+   "12"
+  ],
+  "neden": "Yirmi derece bulutlu hava ve okul ortamı için rahat, sade ve uyumlu bir günlük kombin tercih edilmiştir.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 20,
+   "gok": "bulutlu",
+   "yer": "okul"
+  }
+ },
+ {
+  "parcalar": [
+   "01",
+   "05",
+   "12"
+  ],
+  "neden": "Ondokuz derecelik güneşli hava ve kahve buluşması için rahat bir gri tişört, açık mavi kot ve siyah spor ayakkabı tercih ettim.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 19,
+   "gok": "güneşli",
+   "yer": "arkadaşlarla kahve",
+   "dun": [
+    "03",
+    "06"
+   ]
+  }
+ },
+ {
+  "parcalar": [
+   "14",
+   "07",
+   "10",
+   "28"
+  ],
+  "neden": "Hava serin ve yağmurlu olduğu için şık bir akşam yemeği kombini tercih ettim.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 17,
+   "gok": "yağmurlu",
+   "yer": "akşam yemeği"
+  }
+ },
+ {
+  "parcalar": [
+   "22",
+   "08",
+   "12",
+   "16"
+  ],
+  "neden": "Serin ve rüzgârlı yürüyüş havası için sweatshirt ve yelek ile rahat bir kombin oluşturulmuştur.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 15,
+   "gok": "rüzgârlı",
+   "yer": "yürüyüş"
+  }
+ },
+ {
+  "parcalar": [
+   "05",
+   "12",
+   "14",
+   "17"
+  ],
+  "neden": "On iki derece ve yagmurlu okul gunu icin sicak tutan katmanli ve rahat bir kombin sectim.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 12,
+   "gok": "yağmurlu",
+   "yer": "okul",
+   "kirli": [
+    "07",
+    "15"
+   ]
+  }
+ },
+ {
+  "parcalar": [
+   "07",
+   "11",
+   "14",
+   "28"
+  ],
+  "neden": "Hava serin olduğu için siyah blazer ceket ile profesyonel ve uyumlu bir iş kombini oluşturduk.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 9,
+   "gok": "bulutlu",
+   "yer": "iş görüşmesi"
+  }
+ },
+ {
+  "parcalar": [
+   "07",
+   "14",
+   "12",
+   "16"
+  ],
+  "neden": "Hava soğuk olduğu için sıcak tutacak kalın bir kazak ve yelek tercih edilmiştir.",
+  "hatalar": [],
+  "ilk_hatalar": [],
+  "deneme": 1,
+  "gun": {
+   "derece": 6,
+   "gok": "rüzgârlı",
+   "yer": "arkadaşlarla kahve"
+  }
+ }
+]

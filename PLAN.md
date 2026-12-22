@@ -1,6 +1,6 @@
 # Gardırop asistanı: proje planı
 
-**Durum:** parça tanıma denendi (`deneme/`), uygulama kodu yazılmadı.
+**Durum:** parça tanıma ve kombin önerisi denendi (`deneme/`), uygulama kodu yazılmadı.
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
@@ -88,8 +88,8 @@ Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kul
 Parça tanımanın doğruluğu etiketlenmiş fotoğraflarla ölçülecek (örneğin 100 fotoğrafta tür ve renk). Henüz ölçüm yok, rakam test yapılınca yazılacak.
 
 ## Sıradaki işler
-1. Kombin önerisini örnek dolapla denemek (`deneme/kombin.py`).
-2. Sonuç iyiyse 1. adım: parça ekleme ve dolabım ekranı.
+1. 1. adım: parça ekleme ve dolabım ekranı.
+2. Kombin önerisinde son kombinleri de Gemini'ye göndermek; denemede aynı parçalara yöneldi.
 
 ## Repo açılınca kurulacaklar
 - Kısa bir `CLAUDE.md`: sadece koddan anlaşılmayan bilgiler ve test komutu.
