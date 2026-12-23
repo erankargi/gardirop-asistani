@@ -1,6 +1,6 @@
 # 1. adım ne zaman bitti sayılır?
 
-Durum: liste onaylandı. A bölümünün 10 maddesi otomatik testlerde geçiyor (`backend/tests`, `frontend/e2e`); bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini ve gerçek fotoğrafla uygulama içinden henüz denenmedi. B bölümüne başlanmadı.
+Durum: liste onaylandı. A bölümünün 10 maddesi otomatik testlerde geçiyor (`backend/tests`, `frontend/e2e`); bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle iki ayna fotoğrafı da uygulama içinden eklendi: parçalar ayrı ayrı listelendi, dolaptaki sweatshirt eşleştirildi, aynı gün iki kez giyilmiş sayılmadı. B bölümüne başlanmadı.
 
 ## A. Kendi bilgisayarında çalışan sürüm
 
@@ -22,4 +22,4 @@ Durum: liste onaylandı. A bölümünün 10 maddesi otomatik testlerde geçiyor 
 
 ## Ölçüm
 
-Mevsim ve tarz tanıma ile ayna fotoğrafı henüz ölçülmedi. A bitince etiketlenmiş fotoğraflarla ölçülür, rakam o zaman yazılır.
+Mevsim ve tarz 29 görselde ölçüldü, sonuç README'de. Ayna fotoğrafı henüz ölçülmedi; etiketlenmiş fotoğraflarla ölçülür, rakam o zaman yazılır.

@@ -85,10 +85,10 @@
 Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kullanıcının düzeltmesi. Gerçek kullanımda parçaların kaçının doğru tanındığı buradan görülür.
 
 ## Ölçüm
-Tür ve renk 30 fotoğrafta denendi, sonuç README'de. Mevsim, tarz ve ayna fotoğrafı etiketlenmiş fotoğraflarla ölçülecek; rakam o zaman yazılacak.
+Tür ve renk 30, mevsim ve tarz 29 fotoğrafta denendi, sonuç README'de. Ayna fotoğrafı etiketlenmiş fotoğraflarla ölçülecek; rakam o zaman yazılacak.
 
 ## Sıradaki işler
-1. Mevsim, tarz ve ayna fotoğrafı tanımayı ölçmek.
+1. Ayna fotoğrafı tanımayı ölçmek.
 2. 1. adımı yayına almak (`KABUL.md`, B bölümü).
 3. Kombin önerisinde son kombinleri de Gemini'ye göndermek; denemede aynı parçalara yöneldi.
 
@@ -97,4 +97,4 @@ Tür ve renk 30 fotoğrafta denendi, sonuç README'de. Mevsim, tarz ve ayna foto
 - Claude commit atmak isteyince aynı komut kendiliğinden çalışır. Hata varsa ya da gizli dosya ekleniyorsa commit durur.
 - Aynı kontroller her PR'da CI'da çalışır. Birleştirmeyi Eran yapar.
 
-**Denenmeyenler:** ayna fotoğrafından tanıma, kırpma ekranının gerçek iPhone'da kullanımı, iPhone'da web bildirimi, Render ve Supabase kurulumu.
+**Denenmeyenler:** kırpma ekranının gerçek iPhone'da kullanımı, iPhone'da web bildirimi, Render ve Supabase kurulumu.

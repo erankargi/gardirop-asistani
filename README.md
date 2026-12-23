@@ -7,7 +7,7 @@ Hedeflenen iki soru:
 - **Bugün ne giysem?** Havaya ve gidilecek yere göre dolaptaki parçalardan kombin önerir.
 - **Bunu alayım mı?** Dolapta benzeri var mı bakar, "al" ya da "bekle" der.
 
-**Durum:** Parça ekleme ve dolap ekranları kendi bilgisayarında çalışıyor, henüz yayında değil. Otomatik testlerde Gemini'nin cevabı sahte; gerçek Gemini ve gerçek fotoğrafla uygulama içinden henüz denenmedi. "Bugün ne giysem?" ve "Bunu alayım mı?" yazılmadı; kombin önerisi ayrı bir denemede ölçüldü.
+**Durum:** Parça ekleme ve dolap ekranları kendi bilgisayarında çalışıyor, henüz yayında değil. Otomatik testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi. "Bugün ne giysem?" ve "Bunu alayım mı?" yazılmadı; kombin önerisi ayrı bir denemede ölçüldü.
 
 ## Şu an ne yapıyor?
 
@@ -17,7 +17,7 @@ Hedeflenen iki soru:
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
 5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
 
-Gemini cevap vermezse fotoğraf kaybolmaz, bilgiler elle girilir. Seçilen görsel tanıma için Gemini'ye gider; ücretsiz katmanda Google bunu kullanabilir.
+Gemini yoğunsa uygulama birkaç saniye arayla üç kez daha dener. Yine olmazsa fotoğraf kaybolmaz, bilgiler elle girilir. Seçilen görsel tanıma için Gemini'ye gider; ücretsiz katmanda Google bunu kullanabilir.
 
 ## Çalıştırma
 
@@ -49,7 +49,18 @@ Asistanın çalışması için Gemini anahtarını kopyalayıp `basla.sh`'ı ça
 | Gemini 3.5 Flash-Lite | 29/30 | 29/30 | 28/30 |
 | Gemini 3.8 Flash | – | – | Ölçülemedi: ücretsiz katmanda günde 20 istek |
 
-Küçük bir deneme: fotoğrafların çoğu düz zeminde tek parça, ayna fotoğrafı yok. Uygulama aynı anda birden fazla parçayı, mevsimi ve tarzı da soruyor; o soru henüz ölçülmedi. Renklerin doğru cevapları elle yazıldı, bazı parçalarda birden fazla renk kabul edildi.
+Küçük bir deneme: fotoğrafların çoğu düz zeminde tek parça, ayna fotoğrafı yok. Uygulamanın kendi sorusu aşağıda ayrıca ölçüldü. Renklerin doğru cevapları elle yazıldı, bazı parçalarda birden fazla renk kabul edildi.
+
+## Mevsim ve tarz denemesi
+
+Uygulamanın kendi sorusu, örnek dolaptaki 29 görselde çalışan uygulama üzerinden denendi. Bir parça, bütün değerleri doğru cevapla birebir aynıysa doğru sayıldı.
+
+| Soru | Mevsim | Tarz | Fazladan yazılan tarz |
+|---|---|---|---|
+| Tanım yok | 20/29 | 16/29 | 13 |
+| Mevsim ve tarz tanımlı | 27/29 | 19/29 | 6 |
+
+Soru aynı görsellere bakılarak iki kez düzeltildi; yeni fotoğraflarda sonuç daha düşük çıkabilir. Doğru cevaplar elle yazıldı ve tarz kişiye göre değişir, bu yüzden uygulama öneriyi onaylatmadan kaydetmez. Ayna fotoğrafı ölçülmedi, yalnızca iki tanesi denendi.
 
 ## Kombin denemesi
 
@@ -66,6 +77,12 @@ macOS ve Python 3 yeterli, ek paket gerekmez. Gemini anahtarını kopyala, sonra
 ```bash
 python3 deneme/dene.py     # kıyafet tanıma
 python3 deneme/kombin.py   # kombin önerisi
+```
+
+Mevsim ve tarz denemesi için önce uygulama açık olmalı:
+
+```bash
+backend/.venv/bin/python deneme/ozellik.py --ad deneme
 ```
 
 Fotoğraflar [clothing-dataset](https://github.com/alexeygrigorev/clothing-dataset) setinden (CC0-1.0).
