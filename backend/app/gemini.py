@@ -3,7 +3,7 @@
 import base64
 import time
 from collections.abc import Callable
-from typing import Any, NamedTuple, get_args
+from typing import Annotated, Any, NamedTuple, get_args
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -155,9 +155,12 @@ def yeniden_dene[T](is_: Callable[[], T], kaydet: Callable[[float, str | None], 
     raise AssertionError  # döngü ya döner ya hata verir
 
 
+def _resim(jpeg: bytes) -> dict[str, str]:
+    return {"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(jpeg).decode()}
+
+
 def tani(jpeg: bytes) -> list[Ozellikler]:
-    resim = {"type": "image", "mime_type": "image/jpeg", "data": base64.b64encode(jpeg).decode()}
-    return _iste([{"type": "text", "text": SORU}, resim], SEMA, Tanima, TANIMA).parcalar
+    return _iste([{"type": "text", "text": SORU}, _resim(jpeg)], SEMA, Tanima, TANIMA).parcalar
 
 
 class KombinCevabi(BaseModel):
@@ -183,6 +186,76 @@ def kombin_kur(metin: str, numaralar: list[int]) -> KombinCevabi:
     return _iste([{"type": "text", "text": metin}], sema, KombinCevabi, KOMBIN)
 
 
+class Yer(BaseModel):
+    """Gemini koordinatları 0-1000 arasında ve önce y, sonra x verir."""
+
+    no: int = -1
+    kutu: Annotated[list[int], Field(min_length=4, max_length=4)]
+    noktalar: list[Annotated[list[int], Field(min_length=2, max_length=2)]] = Field(max_length=4)
+
+
+class Engel(Yer):
+    ad: str
+
+
+class Yerler(BaseModel):
+    parcalar: list[Yer]
+    engeller: list[Engel]
+
+
+_SAYILAR = {"type": "array", "items": {"type": "integer"}}
+_YER = {"kutu": _SAYILAR, "noktalar": {"type": "array", "items": _SAYILAR}}
+YER_SORUSU = (
+    "Aşağıda numarasıyla yazılan her parçanın fotoğraftaki yerini ver. kutu: parçanın görünen kısmını tam "
+    "saran [ymin, xmin, ymax, xmax]. noktalar: tam o parçanın kumaşının üstünde, kenardan uzak 2 ya da 3 "
+    "[y, x] noktası. Ayakkabının her teki için aynı numarayla ayrı kayıt yaz. "
+    "Fotoğrafta görünmeyen parçayı yazma. engeller: görünen baş (boynuyla birlikte), parçaların önünü "
+    "kapatan el, telefon ve çanta; her biri için ayrı kutu ve üstünde 1 nokta. Cepteki eli yazma. "
+    "Bütün sayılar 0-1000 arasında.\n\n"
+)
+YER_SEMASI = {
+    "type": "object",
+    "required": ["parcalar", "engeller"],
+    "properties": {
+        "parcalar": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["no", "kutu", "noktalar"],
+                "properties": {"no": {"type": "integer"}, **_YER},
+            },
+        },
+        "engeller": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["ad", "kutu", "noktalar"],
+                "properties": {
+                    "ad": {"type": "string", "enum": ["baş", "el", "telefon", "çanta"]},
+                    **_YER,
+                },
+            },
+        },
+    },
+}
+
+
+def _saglam(kutu: list[int]) -> bool:
+    y0, x0, y1, x1 = kutu
+    return 0 <= y0 < y1 - 5 and 0 <= x0 < x1 - 5 and y1 <= 1000 and x1 <= 1000
+
+
+def yer_bul(jpeg: bytes, parcalar: dict[int, str]) -> Yerler:
+    """Onaylanmış parçaların fotoğraftaki yeri; kesim.py kenarlarını bununla bulur."""
+    liste = "\n".join(f"{n}: {ad}" for n, ad in parcalar.items())
+    girdi = [{"type": "text", "text": YER_SORUSU + liste}, _resim(jpeg)]
+    yerler = _iste(girdi, YER_SEMASI, Yerler, TANIMA)
+    # Bozuk kutu, parça bulunamadı sayılır.
+    yerler.parcalar = [p for p in yerler.parcalar if p.no in parcalar and _saglam(p.kutu)]
+    yerler.engeller = [e for e in yerler.engeller if _saglam(e.kutu)]
+    return yerler
+
+
 Taniyici = Callable[[bytes], list[Ozellikler]]
 
 
@@ -197,3 +270,11 @@ Kombinci = Callable[[str, list[int]], KombinCevabi]
 def kombinci() -> Kombinci:
     """Testlerde sahtesiyle değiştirilir."""
     return kombin_kur
+
+
+YerBulucu = Callable[[bytes, dict[int, str]], Yerler]
+
+
+def yer_bulucu() -> YerBulucu:
+    """Testlerde sahtesiyle değiştirilir."""
+    return yer_bul

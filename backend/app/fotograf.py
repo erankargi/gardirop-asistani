@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from . import ayar
 from .gemini import AsistanHatasi, Taniyici, taniyici, yeniden_dene
 from .giris import Kullanici
+from .gorsel import dosyalari_sil
 from .kiyafet import Ozellikler
 from .veritabani import Baglanti, Db, havuz, tek
 
@@ -104,7 +105,7 @@ def vazgec(fotograf_id: int, kullanici_id: Kullanici, b: Db) -> None:
     if satir["onaylandi"]:
         raise HTTPException(409, "Bu fotoğraf dolaba eklenmiş.")
     b.execute("DELETE FROM fotograf WHERE id = %s", (fotograf_id,))
-    (ayar.FOTOGRAF_KLASORU / satir["dosya"]).unlink(missing_ok=True)
+    dosyalari_sil(satir["dosya"])
 
 
 def _benzerler(b: Baglanti, kullanici_id: int, o: Ozellikler) -> list[dict[str, Any]]:

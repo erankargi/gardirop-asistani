@@ -10,10 +10,12 @@ os.environ["DATABASE_URL"] = os.environ.get("E2E_DATABASE_URL", "postgresql:///g
 os.environ["FOTOGRAF_KLASORU"] = tempfile.mkdtemp()
 
 import uvicorn
+from PIL import Image
 from pydantic import BaseModel
 
-from app.gemini import KOMBIN, YOGUN, AsistanHatasi, KombinCevabi, kombinci, taniyici
+from app.gemini import KOMBIN, YOGUN, AsistanHatasi, KombinCevabi, Yerler, kombinci, taniyici, yer_bulucu
 from app.hava import Hava, HavaHatasi, havaci
+from app.kesim import kesici
 from app.kiyafet import Ozellikler
 from app.main import app
 
@@ -22,6 +24,7 @@ class Ayar(BaseModel):
     parcalar: list[Ozellikler] = []
     yogun: bool = False
     hava_yok: bool = False
+    gorsel_yok: bool = False
 
 
 durum = Ayar()
@@ -59,6 +62,27 @@ def sahte_hava() -> Hava:
     return Hava(sehir="İstanbul", sinif="soğuk", derece=9, en_dusuk=6, en_yuksek=11, yagis=60, kar=False)
 
 
+def sahte_yer(_: bytes, parcalar: dict[int, str]) -> Yerler:
+    if durum.gorsel_yok:
+        raise AsistanHatasi(YOGUN, "HTTP 503: sahte")
+    return Yerler.model_validate(
+        {
+            "parcalar": [{"no": n, "kutu": [100, 100, 900, 900], "noktalar": []} for n in parcalar],
+            "engeller": [],
+        }
+    )
+
+
+def sahte_kes(resim: Image.Image, yerler: Yerler) -> dict[int, Image.Image]:
+    """Kesmeden, fotoğrafın ortasını verir."""
+    w, h = resim.size
+    return {
+        y.no: resim.crop((w // 5, h // 5, w * 4 // 5, h * 4 // 5)).convert("RGBA") for y in yerler.parcalar
+    }
+
+
+app.dependency_overrides[yer_bulucu] = lambda: sahte_yer
+app.dependency_overrides[kesici] = lambda: sahte_kes
 app.dependency_overrides[taniyici] = lambda: sahte
 app.dependency_overrides[kombinci] = lambda: sahte_kombin
 app.dependency_overrides[havaci] = lambda: sahte_hava

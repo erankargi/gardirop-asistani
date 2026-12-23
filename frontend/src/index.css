@@ -117,15 +117,19 @@ dd { margin: 0; }
 .kombin { margin-top: 24px; border-top: 1px solid var(--cizgi); padding-top: 8px; }
 .kombin h2 { margin-bottom: 14px; }
 .kombin h2::first-letter { text-transform: uppercase; }
-.giyili { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: center; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 14px; }
+.giyili { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 12px; align-items: center; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 14px; }
 .giyili ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.giyili a { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; line-height: 1.25; }
-.giyili img { width: 52px; height: 66px; flex: none; object-fit: cover; border-radius: 8px; background: #dfe5e2; }
+.giyili a { display: grid; gap: 4px; font-size: 14px; text-decoration: none; font-weight: 600; line-height: 1.25; }
+.giyili li img { width: 52px; height: 66px; flex: none; object-fit: cover; border-radius: 8px; background: #dfe5e2; }
 .cizim { display: block; width: 100%; max-height: 420px; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .cizim .manken { fill: #e1e7e4; stroke: none; }
 .cizim .ikinci-renk { fill: var(--ikinci); }
 .cizim .tek-renk .blok { display: none; }
 .cizim .dugme { fill: currentColor; stroke: none; }
-@media (max-width: 359px) { .giyili a { display: grid; gap: 4px; } }
+.figur { text-align: center; }
+.figur img { display: block; width: 100%; height: auto; }
+.figur .cizim { max-height: none; }
+.figur p { margin: 8px 0 0; font-size: 14px; color: var(--soluk); }
+.figur .sade { padding: 0; min-height: 44px; }
 .secenekler + .secenekler { margin-top: 16px; }
 .parca .secenekler + .secenekler { margin-top: 0; }

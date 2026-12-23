@@ -53,7 +53,7 @@ export class ApiHatasi extends Error {
   }
 }
 
-async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<T> {
+async function gonder(metot: string, adres: string, govde?: unknown): Promise<Response> {
   let yanit: Response
   try {
     yanit = await fetch(`/api${adres}`, {
@@ -69,10 +69,29 @@ async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<
     if (yanit.status === 401) window.dispatchEvent(new Event('oturum-bitti'))
     throw new ApiHatasi(typeof detay === 'string' ? detay : 'Bir şeyler ters gitti. Tekrar dene.', yanit.status)
   }
+  return yanit
+}
+
+async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<T> {
+  const yanit = await gonder(metot, adres, govde)
   return (yanit.status === 204 ? undefined : await yanit.json()) as T
 }
 
 const yalnizOzellikler = ({ tur, renkler, mevsimler, tarzlar }: Ozellikler) => ({ tur, renkler, mevsimler, tarzlar })
+
+interface Gorsel {
+  resim: Blob | null // fotoğraflardan kurulamıyorsa null
+  kesilemeyen: number[] // parça numaraları
+}
+const gorseller = new Map<number, Promise<Gorsel>>()
+
+async function gorselAl(id: number, yeniden: boolean): Promise<Gorsel> {
+  const yanit = await gonder('GET', `/kombinler/${id}/gorsel${yeniden ? '?yeniden=true' : ''}`)
+  return {
+    resim: yanit.status === 204 ? null : await yanit.blob(),
+    kesilemeyen: (yanit.headers.get('X-Kesilemeyen') ?? '').split(',').filter(Boolean).map(Number),
+  }
+}
 
 type Kisi = { eposta: string }
 
@@ -104,6 +123,12 @@ export const api = {
   /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin. */
   kombin: (yer: string, hava?: HavaSinifi, istemedigi?: number) =>
     istek<Kombin>('POST', '/kombinler', { yer, hava, istemedigi }),
+  gorsel: (id: number, yeniden = false) => {
+    // Ekran aynı anda iki kez açılırsa tek istek gider; Gemini'nin ücretsiz sınırı boşa harcanmaz.
+    const suren = gorseller.get(id) ?? gorselAl(id, yeniden).finally(() => gorseller.delete(id))
+    gorseller.set(id, suren)
+    return suren
+  },
   giydim: (id: number) => istek<void>('POST', `/kombinler/${id}/giydim`),
   giymedim: (id: number) => istek<void>('DELETE', `/kombinler/${id}/giydim`),
 }

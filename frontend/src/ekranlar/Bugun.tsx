@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiHatasi, fotografAdresi, type Hava, type HavaSinifi, type Kombin } from '../api'
 import { adi, YERLER } from '../kiyafet'
-import KombinCizimi from './KombinCizimi'
+import KombinGorseli from './KombinGorseli'
 import { Baslik, Benekler, Secenekler } from './ortak'
 
 const HAVALAR: HavaSinifi[] = ['sıcak', 'ılık', 'soğuk']
@@ -98,7 +98,7 @@ export default function Bugun() {
         <section ref={kart} className="kombin" aria-label="Önerilen kombin">
           <h2>{gosterilen.yer} için</h2>
           <div className="giyili">
-            <KombinCizimi parcalar={gosterilen.parcalar} />
+            <KombinGorseli key={gosterilen.id} kombin={gosterilen} />
             <ul>
               {gosterilen.parcalar.map((p) => (
                 <li key={p.id}>
