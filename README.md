@@ -16,7 +16,7 @@ Hedeflenen iki soru:
 3. Dolapta aynı türde ve ortak renkte parça varsa "Bu, şu parça mı?" diye sorar. Evet dersen yeni parça açılmaz, fotoğraf ona eklenir.
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
 5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
-6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. "Bunu giyiyorum" dersen giyme sayısı artar.
+6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. Kombin tek figürün üstünde çizilir: çizim fotoğraf değildir, parçaların yalnızca türünü ve rengini gösterir. Yanında gerçek fotoğraflar durur. "Bunu giyiyorum" dersen giyme sayısı artar.
 
 Gemini yoğunsa uygulama birkaç saniye arayla üç kez daha dener. Yine olmazsa fotoğraf kaybolmaz, bilgiler elle girilir. Tanıma için seçilen görsel, kombin için uygun parçaların türü, rengi ve tarzı ile hava ve gidilecek yer Gemini'ye gider; ücretsiz katmanda Google bunları kullanabilir.
 

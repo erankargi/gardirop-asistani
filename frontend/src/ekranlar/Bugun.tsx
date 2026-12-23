@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, ApiHatasi, fotografAdresi, type Hava, type HavaSinifi, type Kombin } from '../api'
 import { adi, YERLER } from '../kiyafet'
+import KombinCizimi from './KombinCizimi'
 import { Baslik, Benekler, Secenekler } from './ortak'
 
 const HAVALAR: HavaSinifi[] = ['sıcak', 'ılık', 'soğuk']
@@ -18,6 +19,12 @@ export default function Bugun() {
   const [kombinler, setKombinler] = useState<Kombin[]>([]) // bugün, her yer için en fazla bir tane
   const [durum, setDurum] = useState<'aciliyor' | 'dusunuyor' | 'kaydediyor' | 'hazir'>('aciliyor')
   const [hata, setHata] = useState('')
+  const kart = useRef<HTMLElement>(null)
+  const [yeni, setYeni] = useState<number>() // az önce önerilen kombin; ekran ona kayar
+
+  useEffect(() => {
+    if (yeni) kart.current?.scrollIntoView({ block: 'start' })
+  }, [yeni])
 
   useEffect(() => {
     api.hava().then(setHava, () => setHavaYok(true))
@@ -40,7 +47,9 @@ export default function Bugun() {
     setDurum('dusunuyor')
     setHata('')
     try {
-      degistir(await api.kombin(yer, havaYok ? elle : undefined, istemedigi))
+      const k = await api.kombin(yer, havaYok ? elle : undefined, istemedigi)
+      degistir(k)
+      setYeni(k.id)
     } catch (h) {
       if (h instanceof ApiHatasi && h.durum === 502) setHavaYok(true) // hava sonradan kesildi, elle seçilir
       else setHata((h as Error).message)
@@ -86,18 +95,21 @@ export default function Bugun() {
       {!gosterilen && uyari}
 
       {gosterilen && (
-        <section className="kombin" aria-label="Önerilen kombin">
+        <section ref={kart} className="kombin" aria-label="Önerilen kombin">
           <h2>{gosterilen.yer} için</h2>
-          <ul className="izgara">
-            {gosterilen.parcalar.map((p) => (
-              <li key={p.id}>
-                <a href={`#/parca/${p.id}`}>
-                  <img src={fotografAdresi(p.fotograf_id)} alt="" />
-                  <span><Benekler renkler={p.renkler} /> {adi(p)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <div className="giyili">
+            <KombinCizimi parcalar={gosterilen.parcalar} />
+            <ul>
+              {gosterilen.parcalar.map((p) => (
+                <li key={p.id}>
+                  <a href={`#/parca/${p.id}`}>
+                    <img src={fotografAdresi(p.fotograf_id)} alt="" />
+                    <span><Benekler renkler={p.renkler} /> {adi(p)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
           <p className="neden">{gosterilen.neden}</p>
           {gosterilen.notlar.map((n) => <p key={n} className="not">{n}</p>)}
           {uyari /* düğmelerin yanında: sayfanın altındayken görülsün */}

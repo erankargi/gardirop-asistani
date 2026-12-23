@@ -38,7 +38,7 @@ SORU = (
     "tarz ve hava birbirine uyumlu olsun. Nedenini Türkçe, tek kısa cümleyle yaz; parça numarası yazma."
 )
 ROL_ADI = {"katman": "ceket ya da mont"}
-SIRA = ("katman", "üst", "elbise", "alt", "ayakkabı", "şapka")  # ekranda yukarıdan aşağı
+SIRA = ("şapka", "katman", "üst", "elbise", "alt", "ayakkabı")  # ekranda yukarıdan aşağı
 
 
 class KuralHatasi(AsistanHatasi):

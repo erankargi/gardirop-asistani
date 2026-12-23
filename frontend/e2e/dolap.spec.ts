@@ -154,7 +154,7 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   await expect(page.getByRole('link', { name: 'Bugün ne giysem?' })).toHaveCount(0) // boş dolapta kombin olmaz
   const g = { mevsimler: ['bahar', 'kış'], tarzlar: ['günlük'] }
   const parcalar = [
-    ['22', 'sweatshirt', 'beyaz'], ['05', 'pantolon', 'mavi'], ['12', 'ayakkabı', 'siyah'], ['28', 'mont', 'siyah'], ['15', 'uzun kollu', 'gri'],
+    ['22', 'sweatshirt', 'beyaz'], ['05', 'pantolon', 'mavi'], ['12', 'ayakkabı', 'siyah'], ['28', 'ceket', 'siyah'], ['15', 'uzun kollu', 'lacivert'],
   ]
   for (const [no, tur, renk] of parcalar) {
     await gemini(page, { parcalar: [{ ...g, tur, renkler: [renk] }] })
@@ -174,15 +174,24 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   await page.getByRole('button', { name: 'okul' }).click()
   await oner.click()
   const kombin = page.getByRole('region', { name: 'Önerilen kombin' })
-  await expect(kombin.getByRole('listitem')).toHaveText(['siyah mont', 'beyaz sweatshirt', 'mavi pantolon', 'siyah ayakkabı'])
+  await expect(kombin.getByRole('listitem')).toHaveText(['siyah ceket', 'beyaz sweatshirt', 'mavi pantolon', 'siyah ayakkabı'])
+  const cizim = (ad: string) => kombin.getByRole('img', { name: `Çizim: ${ad}`, exact: true })
+  await expect(cizim('siyah ceket, beyaz sweatshirt, mavi pantolon, siyah ayakkabı')).toBeVisible()
+  await expect(cizim('siyah ceket, beyaz sweatshirt, mavi pantolon, siyah ayakkabı')).toBeInViewport({ ratio: 1 }) // ekran kombine kayar
   await page.screenshot({ path: 'node_modules/.tmp/bugun.png', fullPage: true })
+  const boyut = page.viewportSize()!
+  await page.setViewportSize({ width: 320, height: 568 }) // en dar telefon: yazılar karttan taşmaz
+  expect(await kombin.locator('.giyili').evaluate((k) => k.scrollWidth - k.clientWidth)).toBe(0)
+  await page.screenshot({ path: 'node_modules/.tmp/bugun-dar.png' })
+  await page.setViewportSize(boyut)
 
   // 16: başkası gelir, üçüncü yoksa söyler ve eldekini korur
   await page.getByRole('button', { name: 'Başka öner' }).click()
-  await expect(kombin.getByRole('listitem').nth(1)).toHaveText('gri uzun kollu')
+  await expect(kombin.getByRole('listitem').nth(1)).toHaveText('lacivert uzun kollu')
+  await expect(cizim('siyah ceket, lacivert uzun kollu, mavi pantolon, siyah ayakkabı')).toBeVisible()
   await page.getByRole('button', { name: 'Başka öner' }).click()
   await expect(page.getByRole('alert')).toContainText('başka bir kombin çıkmadı')
-  await expect(kombin.getByRole('listitem').nth(1)).toHaveText('gri uzun kollu')
+  await expect(kombin.getByRole('listitem').nth(1)).toHaveText('lacivert uzun kollu')
 
   // 17: giyildi sayılır, sayfa yenilenince durur, geri alınır
   await page.getByRole('button', { name: 'Bunu giyiyorum' }).click()
@@ -190,7 +199,7 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   await page.reload()
   await expect(page.getByText('Bugün giydiğin olarak kaydedildi.')).toBeVisible()
   await page.getByRole('link', { name: 'Dolabıma dön' }).click()
-  await expect(page.getByRole('link', { name: 'gri uzun kollu' })).toContainText('1 kez giyildi')
+  await expect(page.getByRole('link', { name: 'lacivert uzun kollu' })).toContainText('1 kez giyildi')
   await page.getByRole('link', { name: 'Bugün ne giysem?' }).click()
   await page.getByRole('button', { name: 'Geri al' }).click()
   await expect(page.getByRole('button', { name: 'Bunu giyiyorum' })).toBeVisible()
@@ -207,7 +216,7 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
 
   // 16: başka yere bakıp dönünce ilk kombin durur
   await page.getByRole('button', { name: 'okul' }).click()
-  await expect(kombin.getByRole('listitem').nth(1)).toHaveText('gri uzun kollu')
+  await expect(kombin.getByRole('listitem').nth(1)).toHaveText('lacivert uzun kollu')
 
   // 13: hava sayfa açıldıktan sonra kesilirse elle seçim açılır; hava değişince eski kombin kalkar
   await gemini(page, { hava_yok: true })
