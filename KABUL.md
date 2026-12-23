@@ -37,3 +37,13 @@ Durum: 13-18 otomatik testlerde geçiyor. Bu testlerde Gemini'nin ve hava durumu
 17. "Bunu giyiyorum" deyince parçaların giyme sayısı bir artıyor. Aynı gün ayna fotoğrafı da eklersem iki kez sayılmıyor. Yanlış bastıysam geri alabiliyorum.
 18. Gemini cevap vermezse anlaşılır bir uyarı çıkıyor. Her istek kaydediliyor.
 19. Kombini, kendi fotoğraflarımdan kesilen parçalar tek figürün üstünde olacak şekilde bir bütün olarak görüyorum. Görsel hazırlanamazsa yerine çizim çıkıyor.
+
+# 3. adım, ilk parça: "Bunu alayım mı?"
+
+Durum: 20-24 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle 10 ürün soruldu; sonuç README'de.
+
+20. Ürünün görselini verince "al" ya da "bekle" diyor ve nedenini yazıyor. Dolabımda benzeri varsa fotoğrafını ve kaç kez giydiğimi gösteriyor.
+21. Tek bir benzeri varsa ve onu son 30 günde en az 8 kez giydiysem ikincisine "al" diyor.
+22. Dolabımda ürünle giyilecek uygun parça yoksa "bekle" diyor ve neyin eksik olduğunu yazıyor.
+23. Sorduğum ürün ben eklemeden dolabıma girmiyor, giyilmiş sayılmıyor. Kabindeki ayna fotoğrafını kırpmadan gönderemiyorum. Yeni bir ürün sorunca eskisinin görseli siliniyor.
+24. Yalnızca benim dolabıma bakıyor. Gemini cevap vermezse ya da yanılırsa bilgileri kendim giriyorum.

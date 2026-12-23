@@ -7,7 +7,7 @@ Hedeflenen iki soru:
 - **Bugün ne giysem?** Havaya ve gidilecek yere göre dolaptaki parçalardan kombin önerir.
 - **Bunu alayım mı?** Dolapta benzeri var mı bakar, "al" ya da "bekle" der.
 
-**Durum:** Parça ekleme, dolap ve "Bugün ne giysem?" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi. "Bunu alayım mı?" henüz yazılmadı.
+**Durum:** Parça ekleme, dolap, "Bugün ne giysem?" ve "Bunu alayım mı?" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi.
 
 ## Şu an ne yapıyor?
 
@@ -17,6 +17,18 @@ Hedeflenen iki soru:
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
 5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
 6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. Kombini, kendi fotoğraflarından kesilen parçalar tek figüre giydirilmiş olarak görürsün. "Bunu giyiyorum" dersen giyme sayısı artar.
+7. "Bunu alayım mı?" ekranında ürünün görselini ya da kabinde çektiğin fotoğrafı verirsin. Gemini ürünü tanır, kod dolabınla karşılaştırıp "al" ya da "bekle" der ve nedenini yazar. Sorulan ürün, sen eklemeden dolaba girmez.
+
+"Al" ya da "bekle" kararını yapay zekâ değil, kurallar verir:
+
+| Durum | Karar |
+|---|---|
+| Dolaptakilerle ürünün içinde olduğu bir kombin kurulamıyor | Bekle; öbür satırlara bakılmaz |
+| Aynı tür ve renkte, ortak mevsimi ve tarzı olan parça var | Bekle |
+| Böyle tek parça var ama son 30 günde en az 8 kez giyilmiş | Al |
+| Benzeri yok | Al |
+
+Beyaz, krem ve bej tek renk sayılır, mavi ile açık mavi de öyle.
 
 Figür şöyle hazırlanır: Gemini parçanın fotoğraftaki yerini söyler, bilgisayarda çalışan SAM 2.1 modeli kenarlarından keser, kod kesilenleri figüre yerleştirir. Fotoğrafta görünmeyen kumaş, görünen kısımdan tamamlanır: dizde biten pantolon uzatılır, elin ve telefonun kapattığı yer doldurulur, yalnızca mont aralığından görünen üst hazır bir kalıba oturtulur. Kesim bazen hatalı olur: elin yeri leke bırakabilir, kenar pürüzlü çıkabilir. Üst hiç kesilemezse düz rengiyle gösterilir ve ekranda yazar. Bu yüzden görsel fikir verir, üstündeki duruşu birebir göstermez. Görsel hazırlanırken ya da hazırlanamazsa yerinde parçaların türünü ve rengini gösteren bir çizim durur.
 
@@ -74,6 +86,13 @@ Soru aynı görsellere bakılarak iki kez düzeltildi; yeni fotoğraflarda sonu�
 - Zayıf yanı: her gün ayrı sorulduğu için aynı parçalara yöneliyor. İki günün kombini aynı çıktı.
 
 Uygulamaya eklendikten sonra 24 parçalık gerçek bir dolapla 10 kombin daha istendi: 7'si o günün gerçek havasıyla, 3'ü elle seçilen havayla. 10'u da ilk cevapta kurallara uydu. Bu kombinleri kimse puanlamadı, cevapları repoda saklanmadı.
+
+## "Bunu alayım mı?" denemesi
+
+24 parçalık gerçek bir dolaba, `deneme/fotograflar` içindeki 10 ürün gerçek Gemini'yle soruldu. 4'üne "bekle", 6'sına "al" dedi. Cevaplar puanlanmadı, sonuçlar repoda saklanmadı. Kabin yolu tek bir ayna fotoğrafıyla denendi: sorulan sweatshirt'ün dolaptaki aynısını buldu.
+
+- Zayıf yanı: siyah spor ayakkabıyı, ikisi de günlük giyildiği için siyah klasik ayakkabılara benzer saydı.
+- Fotoğrafların kendisini karşılaştırmak (Gemini Embedding 2) da denendi. 30 deneme fotoğrafı, aynı dolabın fotoğraflarından kesilmiş 26 parça görüntüsüyle karşılaştırıldı. Aynı türdekilerin ortanca benzerliği 0,58, farklı türdekilerin 0,56 çıktı; pembe bluza en yakın parça siyah tişört oldu. Bu yüzden benzerlik, onaylanan tür, renk, mevsim ve tarza göre bulunuyor.
 
 ## Denemeyi çalıştırma
 

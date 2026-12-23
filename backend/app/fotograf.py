@@ -60,6 +60,7 @@ def yukle(
     dosya: UploadFile,
     kaynak: Annotated[Kaynak, Form()],
     kirpildi: Annotated[bool, Form()] = False,
+    aday: Annotated[bool, Form()] = False,
 ) -> dict[str, int]:
     if kaynak == "ayna" and not kirpildi:
         raise HTTPException(400, "Ayna fotoğrafını önce kırpman gerekiyor.")
@@ -72,10 +73,18 @@ def yukle(
     (ayar.FOTOGRAF_KLASORU / ad).write_bytes(jpeg)
     satir = tek(
         b,
-        "INSERT INTO fotograf (kullanici_id, dosya, kaynak) VALUES (%s, %s, %s) RETURNING id",
-        (kullanici_id, ad, kaynak),
+        "INSERT INTO fotograf (kullanici_id, dosya, kaynak, aday) VALUES (%s, %s, %s, %s) RETURNING id",
+        (kullanici_id, ad, kaynak, aday),
     )
     assert satir  # noqa: S101
+    if aday:  # almayı düşündüğü önceki ürünün fotoğrafı saklanmaz
+        eskiler = b.execute(
+            """DELETE FROM fotograf WHERE kullanici_id = %s AND aday AND NOT onaylandi AND id <> %s
+               RETURNING dosya""",
+            (kullanici_id, satir["id"]),
+        ).fetchall()
+        for e in eskiler:
+            dosyalari_sil(e["dosya"])
     return {"id": satir["id"]}
 
 
@@ -83,7 +92,7 @@ def yukle(
 def bekleyen(kullanici_id: Kullanici, b: Db) -> list[dict[str, Any]]:
     """Yüklenmiş ama henüz onaylanmamış fotoğraflar; yarıda kalan iş kaybolmaz."""
     return b.execute(
-        "SELECT id, kaynak FROM fotograf WHERE kullanici_id = %s AND NOT onaylandi ORDER BY id",
+        "SELECT id, kaynak FROM fotograf WHERE kullanici_id = %s AND NOT onaylandi AND NOT aday ORDER BY id",
         (kullanici_id,),
     ).fetchall()
 
@@ -158,6 +167,7 @@ def tanit(
     with havuz.connection() as b:
         return {
             "hata": hata,
+            "onaylandi": satir["onaylandi"],
             "parcalar": [{**o.model_dump(), "benzerler": _benzerler(b, kullanici_id, o)} for o in oneriler],
         }
 
@@ -218,14 +228,14 @@ def onayla(fotograf_id: int, onay: Onay, kullanici_id: Kullanici, b: Db) -> dict
         raise HTTPException(422, "Aynı parçayı iki kez seçtin.")
     for parca_id in idler:
         b.execute("INSERT INTO parca_fotograf VALUES (%s, %s)", (parca_id, fotograf_id))
-        if foto["kaynak"] == "ayna":
+        if foto["kaynak"] == "ayna" and not foto["aday"]:  # mağazada denemek giymek değildir
             # Çakışırsa kayıt artık aynadan sayılır: "Bunu giyiyorum" geri alınsa da durur.
             b.execute(
                 """INSERT INTO giyme VALUES (%s, (%s AT TIME ZONE 'Europe/Istanbul')::date)
                    ON CONFLICT (parca_id, gun) DO UPDATE SET kombin_id = NULL""",
                 (parca_id, foto["olusturuldu"]),  # onay ertesi güne kalsa da giyildiği gün doğru yazılır
             )
-    b.execute("UPDATE fotograf SET onaylandi = true WHERE id = %s", (fotograf_id,))
+    b.execute("UPDATE fotograf SET onaylandi = true, aday = false WHERE id = %s", (fotograf_id,))
     if foto["tanima"] is not None:
         b.execute(
             "UPDATE model_istegi SET duzeltildi = %s WHERE fotograf_id = %s AND hata IS NULL",

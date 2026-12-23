@@ -115,10 +115,10 @@ def gorsel(bicim="JPEG", boyut=(400, 600), **ek):
     return d.getvalue()
 
 
-def yukle(c, kaynak="galeri", kirpildi=False, icerik=None):
+def yukle(c, kaynak="galeri", kirpildi=False, icerik=None, aday=False):
     return c.post(
         "/api/fotograflar",
-        data={"kaynak": kaynak, "kirpildi": str(kirpildi).lower()},
+        data={"kaynak": kaynak, "kirpildi": str(kirpildi).lower(), "aday": str(aday).lower()},
         files={"dosya": ("a.jpg", icerik or gorsel(), "image/jpeg")},
     )
 

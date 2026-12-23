@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { adayOku } from '../aday'
 import { api, fotografAdresi, type Benzer } from '../api'
 import { adi, dolu, MEVSIMLER, TARZLAR, type Ozellikler } from '../kiyafet'
 import { Baslik, Benekler, OzellikFormu } from './ortak'
@@ -35,8 +36,19 @@ export default function Onay({ fotografId }: { fotografId: number }) {
     setTekrarOlur(false)
     try {
       const y = await api.tani(fotografId)
-      const oneriler = y.parcalar.map(({ benzerler, ...o }, i) => yeni(o, i, benzerler))
-      setTaslaklar((l) => [...oneriler, ...l.filter((t) => t.oneriNo === null)]) // elle girilenler silinmez
+      let oneriler = y.parcalar.map(({ benzerler, ...o }, i) => yeni(o, i, benzerler))
+      const aday = adayOku(fotografId)
+      let elle: Taslak[] = []
+      if (aday) {
+        // Yalnızca aldığı ürün, düzelttiği hâliyle seçili gelir; fotoğraftaki öbür parçalar kapalıdır.
+        const alinan = yeni(aday.ozellikler, aday.no, await api.benzerler(fotografId, aday.ozellikler))
+        oneriler = oneriler.map((t) => (t.oneriNo === aday.no ? alinan : { ...t, benim: false }))
+        if (aday.no === null) elle = [{ ...alinan, acik: false }]
+      }
+      setTaslaklar((l) => {
+        const girilen = l.filter((t) => t.oneriNo === null) // elle girilenler silinmez
+        return [...oneriler, ...(girilen.length ? girilen : elle)]
+      })
       if (y.hata) {
         setHata(y.hata)
         setTekrarOlur(true)

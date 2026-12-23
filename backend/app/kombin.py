@@ -154,7 +154,8 @@ def soru_yaz(uygun: list[dict[str, Any]], hava: Sinif, h: Hava | None, yer: Yer,
     return metin
 
 
-def _say(adlar: list[str]) -> str:
+def birlestir(adlar: list[str]) -> str:
+    """üst, alt ve ayakkabı"""
     return " ve ".join(filter(None, [", ".join(adlar[:-1]), adlar[-1]]))
 
 
@@ -163,13 +164,15 @@ def notlari_yaz(roller: set[str], yakin: dict[str, str], hava: Sinif, yer: Yer) 
     for tarz in dict.fromkeys(yakin.values()):
         adlar = [ROL_ADI.get(r, r) for r in SIRA if r in roller and yakin.get(r) == tarz]
         if adlar:
-            notlar.append(f"Bu havaya uygun {TARZLAR[yer][0]} {_say(adlar)} yok, {tarz} tarzından seçtim.")
+            notlar.append(
+                f"Bu havaya uygun {TARZLAR[yer][0]} {birlestir(adlar)} yok, {tarz} tarzından seçtim."
+            )
     if hava == "soğuk" and "katman" not in roller:
         notlar.append("Dolabında bu havaya uygun mont, ceket ya da yelek yok.")
     return notlar
 
 
-def _bugun() -> date:
+def bugun() -> date:
     return datetime.now(SAAT_DILIMI).date()
 
 
@@ -201,7 +204,7 @@ def bugunku(kullanici_id: Kullanici, b: Db) -> list[dict[str, Any]]:
            WHERE kullanici_id = %s AND gun = %s AND durum IS DISTINCT FROM 'istemedi'
              AND EXISTS (SELECT FROM kombin_parca WHERE kombin_id = kombin.id)
            ORDER BY yer, (durum IS NOT DISTINCT FROM 'giyildi') DESC, id DESC""",
-        (kullanici_id, _bugun()),
+        (kullanici_id, bugun()),
     ).fetchall()
     return [_oku(b, k) for k in sorted((s["id"] for s in satirlar), reverse=True)]
 
@@ -227,7 +230,7 @@ def kombin_oner(
             raise HTTPException(502, HAVA_YOK) from None
     hava = h.sinif if h else istek.hava
     assert hava  # noqa: S101
-    gun = _bugun()
+    gun = bugun()
     with havuz.connection() as b:
         parcalar = b.execute(
             """SELECT id, tur, renkler, mevsimler, tarzlar,
@@ -246,7 +249,7 @@ def kombin_oner(
     if eksik:
         raise HTTPException(
             409,
-            f"Dolabında bu hava ve yer için uygun {_say(eksik)} yok. Ekleyince kombin kurabilirim.",
+            f"Dolabında bu hava ve yer için uygun {birlestir(eksik)} yok. Ekleyince kombin kurabilirim.",
         )
     numaralar = {p["id"] for p in uygun}
     son = [set(k["parcalar"]) for k in oncekiler if set(k["parcalar"]) <= numaralar][:10]
@@ -317,7 +320,7 @@ def _giyilenleri_yaz(b: Baglanti, kullanici_id: int, gun: date) -> None:
 @yol.post("/{kombin_id}/giydim", status_code=204)
 def giydim(kombin_id: int, kullanici_id: Kullanici, b: Db) -> None:
     k = _kilitle(b, kombin_id, kullanici_id)
-    if k["gun"] != _bugun():  # sayfa dünden açık kalmış; giyme yanlış güne yazılmasın
+    if k["gun"] != bugun():  # sayfa dünden açık kalmış; giyme yanlış güne yazılmasın
         raise HTTPException(409, "Bu kombin önceki günden kaldı. Bugün için yenisini iste.")
     b.execute("UPDATE kombin SET durum = 'giyildi' WHERE id = %s", (kombin_id,))
     _giyilenleri_yaz(b, kullanici_id, k["gun"])

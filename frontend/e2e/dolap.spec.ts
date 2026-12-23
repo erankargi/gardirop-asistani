@@ -264,3 +264,99 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'yürüyüş', pressed: true })).toBeVisible()
   await page.screenshot({ path: 'node_modules/.tmp/bugun-hata.png' })
 })
+
+test('bunu alayım mı: benzeri varsa bekle, yoksa al, sonra dolaba ekle', async ({ page }) => {
+  await hesapAc(page)
+  const AYAKKABI = { tur: 'ayakkabı', renkler: ['siyah'], mevsimler: ['bahar', 'kış'], tarzlar: ['günlük', 'iş'] }
+  const GOMLEK = { tur: 'gömlek', renkler: ['beyaz'], mevsimler: ['bahar', 'kış'], tarzlar: ['iş'] }
+  await gemini(page, { parcalar: [PANTOLON, CEKET, AYAKKABI, GOMLEK] })
+  await sec(page, 'Galeriden görsel', '07')
+  await page.getByRole('button', { name: 'Kırpmadan devam et' }).click()
+  await page.getByRole('button', { name: '4 parçayı dolaba ekle' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(4)
+
+  // 20: benzeri var
+  const cevap = page.getByRole('region', { name: 'Cevap' })
+  const soru = async (kaynak: string, no: string) => {
+    await page.getByLabel(kaynak).setInputFiles(foto(no))
+    await expect(page.getByAltText('Seçtiğin fotoğraf')).toBeVisible()
+  }
+  await page.screenshot({ path: 'node_modules/.tmp/dolap-alt.png' })
+  await page.getByRole('link', { name: 'Bunu alayım mı?' }).click()
+  await gemini(page, { parcalar: [CEKET] })
+  await soru('Ürünün görseli', '28')
+  await page.getByRole('button', { name: 'Kırpmadan devam et' }).click()
+  await expect(cevap.getByRole('heading', { name: 'Bekle' })).toBeVisible()
+  await expect(cevap.getByRole('listitem')).toHaveCount(1)
+  const kucuk = cevap.locator('li img') // kesilmiş hâli henüz yok, fotoğraf görünür
+  await expect.poll(() => kucuk.evaluate((r: HTMLImageElement) => r.naturalWidth)).toBeGreaterThan(0)
+  await page.screenshot({ path: 'node_modules/.tmp/alayim-bekle.png', fullPage: true })
+
+  // asistan yanılmış: rengi düzeltince yeniden karşılaştırır
+  await cevap.getByRole('button', { name: 'Düzelt' }).click()
+  await page.getByRole('button', { name: 'kahverengi', exact: true }).click()
+  await page.getByRole('button', { name: 'siyah', exact: true }).click()
+  await page.getByRole('button', { name: 'Dolabımla karşılaştır' }).click()
+  await expect(cevap.getByRole('heading', { name: 'Al', exact: true })).toBeVisible()
+  await expect(cevap).toContainText('bununkinden farklı')
+
+  // 23: üstünde denerken kırpma zorunlu; birden fazla parça varsa hangisi olduğu sorulur
+  await cevap.getByRole('link', { name: 'Başka ürün sor' }).click()
+  await gemini(page, { parcalar: [PANTOLON, { ...GOMLEK, renkler: ['kırmızı'] }] })
+  await soru('Üstümde denedim', '28')
+  await expect(page.getByRole('button', { name: 'Kırpmadan devam et' })).toHaveCount(0)
+  await kirp(page)
+  await page.getByRole('button', { name: 'Kırp ve devam et' }).click()
+  await expect(page.getByRole('button', { name: 'siyah pantolon' })).toBeVisible()
+  await expect(cevap).toHaveCount(0)
+  await page.getByRole('button', { name: 'kırmızı gömlek' }).click()
+  await expect(cevap.getByRole('heading', { name: 'Al', exact: true })).toBeVisible()
+  await expect(cevap).toContainText('1 alt, 1 ayakkabı')
+  await page.screenshot({ path: 'node_modules/.tmp/alayim-al.png', fullPage: true })
+
+  // dolapta ve bekleyenlerde görünmez; alınca eklenir, giyilmiş sayılmaz
+  await page.getByRole('link', { name: 'Dolabıma dön' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(4)
+  await expect(page.getByText('onayını bekliyor')).toHaveCount(0)
+  await page.goBack()
+  await page.getByRole('button', { name: 'kırmızı gömlek' }).click()
+  await cevap.getByRole('button', { name: 'Düzelt' }).click()
+  await page.getByRole('button', { name: 'pembe', exact: true }).click()
+  await page.getByRole('button', { name: 'kırmızı', exact: true }).click()
+  await page.getByRole('button', { name: 'Dolabımla karşılaştır' }).click()
+  await cevap.getByRole('link', { name: 'Aldım, dolabıma ekle' }).click()
+  await expect(page.getByRole('checkbox', { name: 'pembe gömlek' })).toBeChecked() // düzeltmesi durur
+  await expect(page.getByRole('checkbox', { name: 'siyah pantolon' })).not.toBeChecked()
+  const adres = page.url().replace('onay', 'alayim')
+  await page.getByRole('button', { name: 'Dolaba ekle' }).click()
+  await expect(page.getByRole('link', { name: 'pembe gömlek' })).toContainText('Henüz giyilmedi')
+  await page.goto(adres)
+  await expect(page.getByText('Bu ürün artık dolabında')).toBeVisible() // kendi benzeri sayılmaz
+})
+
+test('bunu alayım mı: asistan yoğunken elle girilir', async ({ page }) => {
+  await hesapAc(page)
+  await gemini(page, { parcalar: [PANTOLON] })
+  await sec(page, 'Galeriden görsel', '07')
+  await page.getByRole('button', { name: 'Kırpmadan devam et' }).click()
+  await page.getByRole('button', { name: 'Dolaba ekle' }).click()
+  await gemini(page, { yogun: true })
+  await page.getByRole('link', { name: 'Bunu alayım mı?' }).click()
+  await page.getByLabel('Ürünün görseli').setInputFiles(foto('07'))
+  await page.getByRole('button', { name: 'Kırpmadan devam et' }).click()
+  await expect(page.getByRole('alert')).toContainText('yoğun')
+  await page.getByLabel('Tür').selectOption('pantolon')
+  for (const d of ['siyah', 'kış', 'günlük']) await page.getByRole('button', { name: d, exact: true }).click()
+  await page.route('**/api/alayim', (r) => r.abort(), { times: 1 }) // bağlantı koptu
+  await page.getByRole('button', { name: 'Dolabımla karşılaştır' }).click()
+  await expect(page.getByRole('alert')).toContainText('Bağlantı kurulamadı')
+  await page.getByRole('button', { name: 'Dolabımla karşılaştır' }).click()
+  await expect(page.getByRole('heading', { name: 'Bekle' })).toBeVisible()
+  await page.getByRole('link', { name: 'Aldım, dolabıma ekle' }).click() // elle girilen de taşınır
+  await expect(page.getByRole('checkbox', { name: 'siyah pantolon' })).toBeChecked()
+  await page.goBack()
+  await expect(page.getByRole('alert')).toContainText('yoğun')
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Görseli sil' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+})

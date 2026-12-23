@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from . import dolap, fotograf, giris, gorsel, hava, kombin
+from . import alayim, dolap, fotograf, giris, gorsel, hava, kombin
 from .veritabani import havuz, tablolari_guncelle
 
 
@@ -16,5 +16,5 @@ async def yasam(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Gardırop asistanı", lifespan=yasam)
-for modul in (giris, fotograf, dolap, hava, kombin, gorsel):
+for modul in (giris, fotograf, dolap, hava, kombin, gorsel, alayim):
     app.include_router(modul.yol)

@@ -45,6 +45,14 @@ export interface Kombin {
   parcalar: { id: number; tur: string; renkler: string[]; fotograf_id: number }[]
 }
 
+export interface Cevap {
+  karar: 'al' | 'bekle'
+  ad: string
+  nedenler: string[]
+  benzerler: (Benzer & { giyme_sayisi: number })[]
+  uyum: { gorev: string; sayi: number }[]
+}
+
 export class ApiHatasi extends Error {
   durum: number
   constructor(mesaj: string, durum: number) {
@@ -106,18 +114,21 @@ export const api = {
   duzelt: (id: number, o: Ozellikler) => istek<void>('PUT', `/parcalar/${id}`, yalnizOzellikler(o)),
   sil: (id: number) => istek<void>('DELETE', `/parcalar/${id}`),
   bekleyen: () => istek<{ id: number; kaynak: Kaynak }[]>('GET', '/fotograflar/bekleyen'),
-  yukle: (dosya: Blob, kaynak: Kaynak, kirpildi: boolean) => {
+  /** `aday`: almayı düşündüğü ürün; dolaba girmez. */
+  yukle: (dosya: Blob, kaynak: Kaynak, kirpildi: boolean, aday = false) => {
     const f = new FormData()
     f.set('dosya', dosya, 'fotograf.jpg')
     f.set('kaynak', kaynak)
     f.set('kirpildi', String(kirpildi))
+    f.set('aday', String(aday))
     return istek<{ id: number }>('POST', '/fotograflar', f)
   },
-  tani: (id: number) => istek<{ hata: string | null; parcalar: Oneri[] }>('POST', `/fotograflar/${id}/tani`),
+  tani: (id: number) => istek<{ hata: string | null; onaylandi: boolean; parcalar: Oneri[] }>('POST', `/fotograflar/${id}/tani`),
   benzerler: (id: number, o: Ozellikler) =>
     istek<Benzer[]>('POST', `/fotograflar/${id}/benzerler`, yalnizOzellikler(o)),
   onayla: (id: number, parcalar: Onaylanan[]) => istek<{ parcalar: number[] }>('POST', `/fotograflar/${id}/onayla`, { parcalar }),
   vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
+  alayim: (o: Ozellikler) => istek<Cevap>('POST', '/alayim', yalnizOzellikler(o)),
   hava: () => istek<Hava>('GET', '/hava'),
   bugunku: () => istek<Kombin[]>('GET', '/kombinler/bugun'),
   /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin. */

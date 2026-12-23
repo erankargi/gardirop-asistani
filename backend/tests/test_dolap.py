@@ -163,7 +163,7 @@ def test_8_gemini_cevap_vermezse_fotograf_kaybolmaz(ben, gemini):
     gemini.hata = g.AsistanHatasi(g.YOGUN, "HTTP 503: dolu")
     f = yukle(ben).json()["id"]
     y = ben.post(f"/api/fotograflar/{f}/tani")
-    assert y.status_code == 200 and y.json() == {"hata": g.YOGUN, "parcalar": []}
+    assert y.status_code == 200 and y.json() == {"hata": g.YOGUN, "onaylandi": False, "parcalar": []}
     assert ben.get("/api/fotograflar/bekleyen").json() == [{"id": f, "kaynak": "galeri"}]
 
     gemini.hata = None  # yeniden denenebilir
