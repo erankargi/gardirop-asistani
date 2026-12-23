@@ -16,6 +16,8 @@ ANAHTAR_YOK = "anahtar yok"
 SORU = (
     "Fotoğraftaki kıyafetleri, ayakkabıları ve şapkaları listele; her parça için bir kayıt yaz, bir çift "
     "ayakkabı tek parçadır. Kıyafet yoksa boş liste döndür. Arka planı ve eşyaları yazma. "
+    "Tür: beli lastikli ya da ipli, yumuşak kumaşlı spor altlar eşofmandır; kot, kumaş ve kargo altlar "
+    "pantolondur. "
     "Renk: parçanın ana rengi. Baskıyı ve ince çizgiyi sayma; iki büyük renk bloğu varsa ya da iki renk eşit "
     "dağılmışsa iki renk yaz. Mevsim: parçanın rahat giyileceği bütün mevsimler. "
     "Tarz: parçanın uyduğu bütün tarzlar."

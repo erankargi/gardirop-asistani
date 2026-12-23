@@ -6,7 +6,7 @@ from pydantic import AfterValidator, BaseModel, Field
 
 Tur = Literal[
     "tişört", "polo", "gömlek", "uzun kollu", "sweatshirt", "ceket", "yelek", "mont",
-    "pantolon", "şort", "etek", "elbise", "ayakkabı", "şapka", "diğer",
+    "pantolon", "eşofman", "şort", "etek", "elbise", "ayakkabı", "şapka", "diğer",
 ]  # fmt: skip
 Renk = Literal[
     "siyah", "beyaz", "krem", "gri", "lacivert", "mavi", "açık mavi", "turkuaz", "yeşil",

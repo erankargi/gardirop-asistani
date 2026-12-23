@@ -1,7 +1,7 @@
 // Listeler backend/app/kiyafet.py ile aynı olmalı; backend testi bunu kontrol eder.
 export const TURLER = [
   'tişört', 'polo', 'gömlek', 'uzun kollu', 'sweatshirt', 'ceket', 'yelek', 'mont',
-  'pantolon', 'şort', 'etek', 'elbise', 'ayakkabı', 'şapka', 'diğer',
+  'pantolon', 'eşofman', 'şort', 'etek', 'elbise', 'ayakkabı', 'şapka', 'diğer',
 ]
 export const RENKLER: Record<string, string> = {
   siyah: '#1c1c1e', beyaz: '#ffffff', krem: '#f3e9d2', gri: '#9a9da1', lacivert: '#1d2b53', mavi: '#2f6fd6',
