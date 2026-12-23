@@ -1,6 +1,6 @@
 # Gardırop asistanı: proje planı
 
-**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü, 2. adımın ilk parçası ("Bugün ne giysem?") ve 3. adımın ilk parçası ("Bunu alayım mı?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
+**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü, 2. adımın ilk parçası ("Bugün ne giysem?") ve 3. adımın ilk iki parçası ("Bunu alayım mı?", "Dolabımda ne eksik?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
@@ -31,7 +31,7 @@
 | **Unutulan parçalar** | Uzun süredir giyilmeyen parçayı hatırlatır, onunla kombin önerir |
 | **Kirlide** | Yıkamadaki parça işaretlenir, kombinde önerilmez |
 | **Bunu alayım mı?** | Benzer parçalara, giyme sayısına ve uyumlu parça sayısına bakıp "al" ya da "bekle" der |
-| **Eksik parça** | Dolaba en çok kombin katacak parçayı söyler. Eksik yoksa "bir şey alma" der |
+| **Eksik parça** | Kombin kurulamayan mevsim ve yerleri en çok kapatan parçayı söyler. Eksik yoksa "bir şey alma" der |
 | **Bu kombini bende kur** | Beğenilen kombinin ekran görüntüsünü dolaptaki en yakın parçalarla kurar |
 
 ## Adımlar
@@ -80,6 +80,7 @@
 - **Gizlilik:** Ayna fotoğrafını kullanıcı telefonda kendisi kırpar, bu adım atlanamaz. Yüz, oda ve arkadaki kişiler dışarıda kalır. Sadece kırpılmış hâli yüklenir, aslı telefonda kalır.
 - **Marka görselleri:** README'de ve herkese açık demoda kullanılmaz, orada kendi çektiğimiz fotoğraflar olur.
 - **Bunu alayım mı?** Kararı kurallar verir: aynı tür, yakın renk, ortak mevsim ve tarz varsa "bekle". Kurallar README'de.
+- **Eksik parça:** Bunu da kurallar bulur, model kullanılmaz. Önerdiği parçaya "Bunu alayım mı?" ekranı da "al" der.
 
 ## İzleme
 Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kullanıcının düzeltmesi. Gerçek kullanımda parçaların kaçının doğru tanındığı buradan görülür.
@@ -91,7 +92,7 @@ Tür ve renk 30, mevsim ve tarz 29 fotoğrafta denendi, sonuç README'de. Ayna f
 1. 2. adımın kalanı: kirlide, haftalık plan, unutulan parçalar.
 2. Kombin beğenilmediğinde nedenini sormak.
 3. Ayna fotoğrafı tanımayı ölçmek.
-4. 3. adımın kalanı: eksik parça, bu kombini bende kur.
+4. 3. adımın kalanı: bu kombini bende kur.
 
 **Ertelendi:** yayına alma (`KABUL.md`, B bölümü).
 

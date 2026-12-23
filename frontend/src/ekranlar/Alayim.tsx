@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { adayYaz } from '../aday'
-import { api, fotografAdresi, kesimAdresi, type Benzer, type Cevap, type Kaynak } from '../api'
+import { api, fotografAdresi, type Cevap, type Kaynak } from '../api'
 import { adi, dolu, type Ozellikler } from '../kiyafet'
 import { FotografSec } from './Ekle'
-import { Baslik, Benekler, OzellikFormu } from './ortak'
+import { Baslik, Benekler, OzellikFormu, ParcaResmi } from './ortak'
 
 const BASLIK = 'Bunu alayım mı?'
 const KAYNAKLAR: { kaynak: Kaynak; ad: string; not: string }[] = [
@@ -13,7 +13,15 @@ const KAYNAKLAR: { kaynak: Kaynak; ad: string; not: string }[] = [
 const BOS: Ozellikler = { tur: '', renkler: [], mevsimler: [], tarzlar: [] }
 
 export default function Alayim({ fotografId }: { fotografId?: number }) {
-  if (!fotografId) return <FotografSec aday baslik={BASLIK} kaynaklar={KAYNAKLAR} />
+  if (!fotografId)
+    return (
+      <FotografSec aday baslik={BASLIK} kaynaklar={KAYNAKLAR}>
+        <a href="#/eksik">
+          <b>Dolabımda ne eksik?</b>
+          <span>Elinde bir ürün yoksa, hangi parçanın işine yarayacağına bak.</span>
+        </a>
+      </FotografSec>
+    )
   return <Sonuc fotografId={fotografId} />
 }
 
@@ -159,11 +167,4 @@ function Sonuc({ fotografId }: { fotografId: number }) {
       )}
     </main>
   )
-}
-
-/** Varsa kesilmiş hâli, yoksa fotoğrafın tamamı. */
-function ParcaResmi({ parca }: { parca: Benzer }) {
-  const [kesikYok, setKesikYok] = useState(false)
-  if (kesikYok) return <img src={fotografAdresi(parca.fotograf_id)} alt="" />
-  return <img className="kesik" src={kesimAdresi(parca.id)} alt="" onError={() => setKesikYok(true)} />
 }

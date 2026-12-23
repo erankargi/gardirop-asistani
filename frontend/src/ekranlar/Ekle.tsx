@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { ReactCrop, type PercentCrop } from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
 import { api, type Kaynak } from '../api'
@@ -19,10 +19,11 @@ interface SecimOzellikleri {
   baslik: string
   kaynaklar: { kaynak: Kaynak; ad: string; not: string }[]
   aday?: boolean
+  children?: ReactNode
 }
 
 /** Kaynağı seçtirir, kırptırır ve yükler. `aday`: almayı düşündüğü ürün. */
-export function FotografSec({ baslik, kaynaklar, aday = false }: SecimOzellikleri) {
+export function FotografSec({ baslik, kaynaklar, aday = false, children }: SecimOzellikleri) {
   const [secim, setSecim] = useState<{ kaynak: Kaynak; url: string }>()
   useEffect(() => () => { if (secim) URL.revokeObjectURL(secim.url) }, [secim])
 
@@ -43,6 +44,7 @@ export function FotografSec({ baslik, kaynaklar, aday = false }: SecimOzellikler
             <input type="file" accept="image/*" onChange={(e) => sec(k.kaynak, e)} />
           </label>
         ))}
+        {children}
       </div>
     </main>
   )

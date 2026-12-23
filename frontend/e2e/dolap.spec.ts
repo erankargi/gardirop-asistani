@@ -360,3 +360,39 @@ test('bunu alayım mı: asistan yoğunken elle girilir', async ({ page }) => {
   await page.getByRole('button', { name: 'Görseli sil' }).click()
   await expect(page.getByRole('listitem')).toHaveCount(1)
 })
+
+test('dolabımda ne eksik: önerir, tamamlanınca bir şey alma der', async ({ page }) => {
+  await hesapAc(page)
+  await page.goto('/#/eksik')
+  await page.getByRole('link', { name: 'Parça ekle' }).click() // boş dolapta yol gösterir
+  await page.goto('/#/')
+  const HEP = ['yaz', 'bahar', 'kış']
+  const p = (tur: string, renk: string, tarzlar = ['günlük', 'iş']) => ({ tur, renkler: [renk], mevsimler: HEP, tarzlar })
+  const ekle = async (no: string, parcalar: object[]) => {
+    await gemini(page, { parcalar })
+    await sec(page, 'Galeriden görsel', no)
+    await page.getByRole('button', { name: 'Kırpmadan devam et' }).click()
+    await page.getByRole('button', { name: /dolaba ekle/i }).click()
+    await expect(page.getByRole('link', { name: 'Bugün ne giysem?' })).toBeVisible()
+  }
+  await ekle('07', [p('pantolon', 'siyah'), p('ayakkabı', 'siyah'), p('tişört', 'beyaz', ['günlük'])])
+  await ekle('28', [p('eşofman', 'gri', ['günlük']), p('pantolon', 'mavi', ['günlük']), p('mont', 'siyah')])
+
+  await page.getByRole('link', { name: 'Bunu alayım mı?' }).click()
+  await page.getByRole('link', { name: 'Dolabımda ne eksik?' }).click()
+  const cevap = page.getByRole('region', { name: 'Cevap' })
+  await expect(cevap.getByRole('heading', { name: 'Gömlek' })).toBeVisible()
+  await expect(cevap).toContainText('iş görüşmesi için hiç kombinin yok')
+  await expect(cevap.getByRole('listitem')).toHaveCount(2)
+  await page.screenshot({ path: 'node_modules/.tmp/eksik.png', fullPage: true })
+
+  await page.getByRole('link', { name: 'Dolabıma dön' }).click()
+  await ekle('19', [p('gömlek', 'beyaz')])
+  await page.goto('/#/eksik')
+  await expect(cevap.getByRole('heading', { name: 'Bir şey alma' })).toBeVisible()
+
+  await page.route('**/api/eksik', (r) => r.abort(), { times: 1 }) // bağlantı koptu
+  await page.reload()
+  await page.getByRole('button', { name: 'Tekrar dene' }).click()
+  await expect(cevap).toBeVisible()
+})
