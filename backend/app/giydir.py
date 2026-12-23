@@ -149,26 +149,31 @@ def _uzat(i: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(sonuc, 0, 255).astype(np.uint8))
 
 
+DUZ = 4  # kumaş karesinde izin verilen parlaklık oynaması; üstünde fermuar ya da kıvrım çıkıyor
+
+
 def _kumas(i: Image.Image) -> Piksel | None:
-    """Kesimdeki en düz kumaş karesi: fermuarsız, yakasız. Gölgesi alınır ki çoğalınca leke yapmasın."""
+    """Kesimdeki en büyük düz kumaş karesi: fermuarsız, yakasız. Gölgesi alınır ki çoğalınca leke yapmasın."""
     a = np.asarray(_boyla(i, boy=206))
     m = np.pad(np.cumsum(np.cumsum(a[..., 3] > 250, 0, np.int64), 1), ((1, 0), (1, 0)))
     parlak = _yumusak(a[..., :3], 2).mean(-1)
+    en_duz: tuple[float, int, int, int] | None = None
     for boy in (110, 80, 54, 36):
-        en_duz: tuple[float, int, int] | None = None
         for y in range(0, a.shape[0] - boy, 8):
             for x in range(0, a.shape[1] - boy, 4):
                 if m[y + boy, x + boy] - m[y, x + boy] - m[y + boy, x] + m[y, x] < 0.99 * boy * boy:
                     continue
                 fark = float(parlak[y : y + boy, x : x + boy].std())
                 if en_duz is None or fark < en_duz[0]:
-                    en_duz = (fark, y, x)
-        if en_duz:
-            _, y, x = en_duz
-            kare = a[y : y + boy, x : x + boy, :3].astype(np.float32)
-            duz = kare.mean((0, 1)) + (kare - _yumusak(kare, 10)) * 0.8
-            return np.clip(duz, 0, 255).astype(np.uint8)
-    return None
+                    en_duz = (fark, y, x, boy)
+        if en_duz and en_duz[0] < DUZ:
+            break
+    if en_duz is None:
+        return None
+    _, y, x, boy = en_duz
+    kare = a[y : y + boy, x : x + boy, :3].astype(np.float32)
+    duz = kare.mean((0, 1)) + (kare - _yumusak(kare, 10)) * 0.8
+    return np.clip(duz, 0, 255).astype(np.uint8)
 
 
 def _kalip(g: Giysi, montlu: bool) -> Konum:
@@ -219,9 +224,25 @@ def _ayakkabi(i: Image.Image) -> Konum:
     return _orta(i, min(604 - boy, 560))
 
 
+def _yarim(g: Giysi) -> bool:
+    return g.tur in USTLER and (g.kesim is None or g.kesim.width < DAR * g.kesim.height)
+
+
+def tek_basina(g: Giysi) -> Image.Image | None:
+    """Listedeki küçük görsel. Yarım görünen parça, figürdeki gibi tamamlanır."""
+    if g.kesim is None:
+        return None
+    if g.tur in UZUN_ALTLAR and g.kesim.height < 1.5 * g.kesim.width:
+        return _uzat(_bel(g.kesim))
+    if not _yarim(g):
+        return g.kesim
+    kalip = _kalip(g, False)[0]
+    return kalip.crop(kalip.getchannel("A").getbbox())
+
+
 def _yerlestir(g: Giysi, montlu: bool) -> Konum | None:
     i = g.kesim
-    if g.tur in USTLER and (i is None or i.width < DAR * i.height):
+    if _yarim(g):
         return _kalip(g, montlu)
     if i is None:
         return None

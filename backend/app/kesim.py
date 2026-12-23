@@ -205,6 +205,13 @@ def _yakindan(resim: Image.Image, yer: Yer) -> Maske | None:
     return tam
 
 
+def _yutulmus(kucuk: Maske, buyuk: Maske) -> bool:
+    """Küçük kesim aslında büyük parçanın bir bölümü mü? Gemini montun içindeki sweatshirt'ün kutusunu
+    montun üstüne taşırırsa model montun yarısını sweatshirt sanır; o yer montta kalmalıdır."""
+    ortak = int((kucuk & buyuk).sum())
+    return ortak > 0.95 * int(kucuk.sum()) and ortak > 0.15 * int(buyuk.sum())
+
+
 def kes(resim: Image.Image, yerler: Yerler) -> dict[int, Image.Image]:
     """Parça numarası -> saydam zeminli kesim. Güvenilir kesilemeyen parça sonuçta yer almaz."""
     kucukler = {y.no for y in yerler.parcalar if y.kutu[2] - y.kutu[0] < KUCUK}
@@ -230,10 +237,12 @@ def kes(resim: Image.Image, yerler: Yerler) -> dict[int, Image.Image]:
             else:
                 haritalar[yer.no] = np.maximum(haritalar.get(yer.no, harita), harita)
     # Üst üste binen yer küçük parçanındır: montun içindeki kazak kazakta kalır.
-    sira = sorted(haritalar, key=lambda n: int((haritalar[n] > 0).sum()))
+    ilk = {n: h > 0 for n, h in haritalar.items()}
+    sira = sorted(haritalar, key=lambda n: int(ilk[n].sum()))
     for i, n in enumerate(sira):
         for kucuk in sira[:i]:
-            haritalar[n] = np.minimum(haritalar[n], np.maximum(-haritalar[kucuk], -4))
+            alan, kapsayan = (kucuk, n) if _yutulmus(ilk[kucuk], ilk[n]) else (n, kucuk)
+            haritalar[alan] = np.minimum(haritalar[alan], np.maximum(-haritalar[kapsayan], -4))
         haritalar[n] = np.minimum(haritalar[n], np.maximum(-np.maximum(orten, bas), -4))
         maskeler[n] = _buyut(_temizle(haritalar[n]), resim.size) > 0.4
     renkli = np.asarray(resim)

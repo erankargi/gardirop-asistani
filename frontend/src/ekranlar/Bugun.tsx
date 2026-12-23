@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiHatasi, fotografAdresi, type Hava, type HavaSinifi, type Kombin } from '../api'
-import { adi, YERLER } from '../kiyafet'
+import { api, ApiHatasi, type Hava, type HavaSinifi, type Kombin } from '../api'
+import { YERLER } from '../kiyafet'
 import KombinGorseli from './KombinGorseli'
-import { Baslik, Benekler, Secenekler } from './ortak'
+import { Baslik, Secenekler } from './ortak'
 
 const HAVALAR: HavaSinifi[] = ['sıcak', 'ılık', 'soğuk']
 
@@ -99,16 +99,6 @@ export default function Bugun() {
           <h2>{gosterilen.yer} için</h2>
           <div className="giyili">
             <KombinGorseli key={gosterilen.id} kombin={gosterilen} />
-            <ul>
-              {gosterilen.parcalar.map((p) => (
-                <li key={p.id}>
-                  <a href={`#/parca/${p.id}`}>
-                    <img src={fotografAdresi(p.fotograf_id)} alt="" />
-                    <span><Benekler renkler={p.renkler} /> {adi(p)}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
           </div>
           <p className="neden">{gosterilen.neden}</p>
           {gosterilen.notlar.map((n) => <p key={n} className="not">{n}</p>)}

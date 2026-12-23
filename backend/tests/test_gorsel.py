@@ -9,8 +9,9 @@ import pytest
 from PIL import Image
 
 from app import ayar
+from app import kesim as kesim_modulu
 from app.gemini import AsistanHatasi, Yerler, yer_bulucu
-from app.giydir import ALTLAR, RENK_KODU, SIRA, YERI, Giysi, giydir
+from app.giydir import ALTLAR, RENK_KODU, SIRA, YERI, Giysi, giydir, tek_basina
 from app.kesim import daralt, genislet, kes, kesici
 from app.kiyafet import Renk
 from app.main import app
@@ -73,6 +74,16 @@ def test_19_gorsel_gelir_ve_her_fotograf_bir_kez_sorulur(ben, yer):
     assert "siyah mont" in {ad for s in yer.sorulan for ad in s.values()}
     with havuz.connection() as b:
         assert b.execute("SELECT count(*) AS n FROM model_istegi WHERE amac = 'yer'").fetchone()["n"] == 4
+
+
+def test_19_kesilen_parca_tek_basina_gorunur_baskasina_gorunmez(ben, hesap, yer):
+    idler = ekle(ben, TEMEL[:4])
+    adres = f"/api/parcalar/{idler[0]}/kesim"
+    assert ben.get(adres).status_code == 404  # kombin görseli hazırlanmadan kesim yok
+    al(ben, kur(ben, yer, idler))
+    y = ben.get(adres)
+    assert y.status_code == 200 and Image.open(io.BytesIO(y.content)).size == (200, 260)
+    assert hesap("baska@ornek.test").get(adres).status_code == 404
 
 
 def test_19_baskasinin_kombini_gorunmez(ben, hesap, yer):
@@ -204,6 +215,43 @@ def test_kesimi_olmayan_ust_rengiyle_cizilir_alt_ise_gorseli_kurdurmaz():
     assert giydir([ust, alt._replace(kesim=None), ayak]) is None
     assert giydir([ust, alt._replace(tur="diğer"), ayak]) is None
     assert giydir([ust, ayak]) is None  # pantolonu sonradan silinmiş kombin
+
+
+@pytest.mark.parametrize(("sag", "montta"), [(200, True), (120, False)])
+def test_ust_uste_binen_yer(monkeypatch, sag, montta):
+    """Montun yarısını kaplayan "sweatshirt" montta kalır; aralıktan görünen ince şerit sweatshirt'ündür."""
+    kutular = {0: (30, 30, 230, 230), 1: (30, 100, 230, sag)}
+
+    def bul(_kod, yer):
+        harita = np.full((256, 256), -10, np.float32)
+        y0, x0, y1, x1 = kutular[yer.no]
+        harita[y0:y1, x0:x1] = 10
+        return harita, 0.9
+
+    monkeypatch.setattr(kesim_modulu, "_kodla", lambda resim: None)
+    monkeypatch.setattr(kesim_modulu, "_bul", bul)
+    yer = {"kutu": [100, 100, 900, 900], "noktalar": [[500, 500]]}
+    yerler = Yerler.model_validate({"parcalar": [{"no": 0, **yer}, {"no": 1, **yer}], "engeller": []})
+    mont = kes(Image.new("RGB", (256, 256), "red"), yerler)[0]
+    assert (mont.getpixel((80, 100))[3] > 200) is montta
+    assert mont.getpixel((20, 100))[3] > 200
+
+
+def test_kumas_ornegine_fermuar_girmez():
+    serit = Image.new("RGBA", (100, 400), "white")
+    serit.paste("black", (45, 0, 52, 300))  # fermuar; yalnızca altında düz kumaş var
+    ust = np.asarray(tek_basina(Giysi("sweatshirt", ["beyaz"], serit)).convert("RGB"))
+    y, x = ust.shape[0] // 2, ust.shape[1] // 2
+    assert ust[y - 60 : y + 60, x - 60 : x + 60].min() > 200
+
+
+def test_yarim_gorunen_ust_listede_tam_gorunur():
+    serit, tam = Image.new("RGBA", (60, 400), "red"), Image.new("RGBA", (300, 400), "red")
+    ust = tek_basina(Giysi("uzun kollu", ["kırmızı"], serit))
+    assert ust.width > 0.9 * ust.height and ust.getpixel((ust.width // 2, ust.height // 2))[0] > 200
+    assert tek_basina(Giysi("uzun kollu", ["kırmızı"], tam)) is tam
+    assert tek_basina(Giysi("pantolon", ["kırmızı"], serit)) is serit
+    assert tek_basina(Giysi("uzun kollu", ["kırmızı"], None)) is None
 
 
 def test_genislet_ve_daralt():

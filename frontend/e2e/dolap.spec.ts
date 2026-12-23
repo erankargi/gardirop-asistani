@@ -178,6 +178,9 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   const figur = (ad: string) => kombin.getByRole('img', { name: `Üstünde: ${ad}`, exact: true })
   await expect(figur('siyah ceket, beyaz sweatshirt, mavi pantolon, siyah ayakkabı')).toBeVisible()
   await expect(figur('siyah ceket, beyaz sweatshirt, mavi pantolon, siyah ayakkabı')).toBeInViewport({ ratio: 1 }) // ekran kombine kayar
+  const kucukler = kombin.locator('li img')
+  await expect(kucukler.first()).toHaveAttribute('src', /kesim/) // küçük fotoğraf da yalnızca o parçayı gösterir
+  await expect.poll(() => kucukler.evaluateAll((l) => l.every((r) => (r as HTMLImageElement).naturalWidth > 0))).toBe(true)
   await page.screenshot({ path: 'node_modules/.tmp/bugun.png', fullPage: true })
   const boyut = page.viewportSize()!
   await page.setViewportSize({ width: 320, height: 568 }) // en dar telefon: yazılar karttan taşmaz
@@ -221,6 +224,7 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   await page.goto('/#/bugun')
   await expect(kombin.getByRole('img', { name: 'Çizim: siyah ceket, gri uzun kollu, mavi pantolon, siyah ayakkabı', exact: true })).toBeVisible()
   await expect(kombin.getByText('Fotoğraflı hâli hazırlanamadı.')).toBeVisible()
+  await expect(kombin.locator('li img').first()).toHaveAttribute('src', /fotograflar/) // kesilmiş hâli yoksa fotoğraf durur
   await page.screenshot({ path: 'node_modules/.tmp/bugun-cizim.png' })
   await gemini(page, {})
   await kombin.getByRole('button', { name: 'Tekrar dene' }).click()

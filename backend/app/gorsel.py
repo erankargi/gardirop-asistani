@@ -97,7 +97,14 @@ def _kes(fotograf_id: int, kullanici_id: int, yer_bul: YerBulucu, kes: Kesici) -
                 return
 
 
-def _giysi(p: dict[str, Any]) -> Giysi:
+def webp(resim: Image.Image, basliklar: dict[str, str]) -> Response:
+    cikti = io.BytesIO()
+    resim.save(cikti, "WEBP", quality=88)
+    return Response(cikti.getvalue(), media_type="image/webp", headers=basliklar)
+
+
+def giysi_oku(p: dict[str, Any]) -> Giysi:
+    """`p`: parçanın id, tur ve renkler alanları ile fotoğrafının dosya adı."""
     kesim = _kesim_yolu(p["dosya"], p["id"])
     if not kesim.exists():
         return Giysi(p["tur"], p["renkler"], None)
@@ -146,13 +153,11 @@ def gorsel(
     except AsistanHatasi:
         # Kesilen fotoğraflar kayıtlı kaldı; yeniden denenince yalnızca eksikler sorulur.
         raise HTTPException(503, "Fotoğraflı görünüm şimdi hazırlanamadı.") from None
-    giysiler = {p["id"]: _giysi(p) for p in parcalar}
+    giysiler = {p["id"]: giysi_oku(p) for p in parcalar}
     kesilemeyen = ",".join(str(n) for n, g in giysiler.items() if g.kesim is None)
     # Parça düzeltilince görsel de değişir, bu yüzden tarayıcıda saklanmaz.
     basliklar = {"Cache-Control": "no-store", "X-Kesilemeyen": kesilemeyen}
     resim = giydir(list(giysiler.values()))
     if resim is None:
         return Response(status_code=204, headers=basliklar)
-    cikti = io.BytesIO()
-    resim.save(cikti, "WEBP", quality=88)
-    return Response(cikti.getvalue(), media_type="image/webp", headers=basliklar)
+    return webp(resim, basliklar)

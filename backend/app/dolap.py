@@ -2,10 +2,11 @@
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from .giris import Kullanici
-from .gorsel import dosyalari_sil, kesimi_sil, yeniden_kesilsin
+from .giydir import tek_basina
+from .gorsel import dosyalari_sil, giysi_oku, kesimi_sil, webp, yeniden_kesilsin
 from .kiyafet import Mevsim, Ozellikler, Renk, Tur
 from .veritabani import Baglanti, Db, havuz, tek
 
@@ -89,6 +90,21 @@ def sil(parca_id: int, kullanici_id: Kullanici) -> None:
         kesimi_sil(f["dosya"], parca_id)
     for f in silinen:
         dosyalari_sil(f["dosya"])
+
+
+@yol.get("/{parca_id}/kesim")
+def kesim(parca_id: int, kullanici_id: Kullanici, b: Db) -> Response:
+    """Parçanın kapak fotoğrafından kesilmiş hâli. Burada kesilmez; kombin görseli hazırlanırken oluşur."""
+    parca = tek(
+        b,
+        """SELECT p.id, p.tur, p.renkler, f.dosya FROM parca p JOIN parca_kapak k ON k.parca_id = p.id
+           JOIN fotograf f ON f.id = k.fotograf_id WHERE p.id = %s AND p.kullanici_id = %s""",
+        (parca_id, kullanici_id),
+    )
+    resim = tek_basina(giysi_oku(parca)) if parca else None
+    if resim is None:
+        raise HTTPException(404, "Bu parçanın kesilmiş hâli yok.")
+    return webp(resim, {"Cache-Control": "no-store"})
 
 
 @yol.get("/{parca_id}")

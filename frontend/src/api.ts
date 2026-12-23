@@ -81,7 +81,7 @@ const yalnizOzellikler = ({ tur, renkler, mevsimler, tarzlar }: Ozellikler) => (
 
 interface Gorsel {
   resim: Blob | null // fotoğraflardan kurulamıyorsa null
-  kesilemeyen: number[] // parça numaraları
+  kesilemeyen: number[] | null // parça numaraları; hiç kesim yapılmadıysa null
 }
 const gorseller = new Map<string, Promise<Gorsel>>()
 
@@ -89,7 +89,7 @@ async function gorselAl(id: number, yeniden: boolean): Promise<Gorsel> {
   const yanit = await gonder('GET', `/kombinler/${id}/gorsel${yeniden ? '?yeniden=true' : ''}`)
   return {
     resim: yanit.status === 204 ? null : await yanit.blob(),
-    kesilemeyen: (yanit.headers.get('X-Kesilemeyen') ?? '').split(',').filter(Boolean).map(Number),
+    kesilemeyen: yanit.headers.get('X-Kesilemeyen')?.split(',').filter(Boolean).map(Number) ?? null,
   }
 }
 
@@ -135,4 +135,6 @@ export const api = {
   giymedim: (id: number) => istek<void>('DELETE', `/kombinler/${id}/giydim`),
 }
 
+/** Parçanın fotoğraftan kesilmiş hâli; yalnızca kombin görseli hazırlandıktan sonra vardır. */
+export const kesimAdresi = (id: number) => `/api/parcalar/${id}/kesim`
 export const fotografAdresi = (id: number) => `/api/fotograflar/${id}`
