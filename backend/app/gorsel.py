@@ -115,29 +115,14 @@ def giysi_oku(p: dict[str, Any]) -> Giysi:
         return Giysi(p["tur"], p["renkler"], acik.convert("RGBA"))
 
 
-@yol.get("/{kombin_id}/gorsel")
-def gorsel(
-    kombin_id: int,
-    kullanici_id: Kullanici,
-    yer_bul: Annotated[YerBulucu, Depends(yer_bulucu)],
-    kes: Annotated[Kesici | None, Depends(kesici)],
-    yeniden: bool = False,
+def figur(
+    parcalar: list[dict[str, Any]], kullanici_id: int, yer_bul: YerBulucu, kes: Kesici | None, yeniden: bool
 ) -> Response:
     """204: bu kombin fotoğraflardan kurulamıyor, ekranda çizim kalır.
 
     Kesilemeyen parçaların numaraları `X-Kesilemeyen` başlığında gider; ekran bunu söyler.
     `yeniden`: onların fotoğrafları bir daha sorulur.
     """
-    with havuz.connection() as b:
-        if not tek(b, "SELECT 1 FROM kombin WHERE id = %s AND kullanici_id = %s", (kombin_id, kullanici_id)):
-            raise HTTPException(404, "Kombin bulunamadı.")
-        parcalar = b.execute(
-            """SELECT p.id, p.tur, p.renkler, f.id AS fotograf_id, f.dosya
-               FROM kombin_parca kp JOIN parca p ON p.id = kp.parca_id
-               JOIN parca_kapak k ON k.parca_id = p.id JOIN fotograf f ON f.id = k.fotograf_id
-               WHERE kp.kombin_id = %s""",
-            (kombin_id,),
-        ).fetchall()
     if kes is None or not parcalar:
         return Response(status_code=204)
     if yeniden:
@@ -164,3 +149,24 @@ def gorsel(
     if resim is None:
         return Response(status_code=204, headers=basliklar)
     return webp(resim, basliklar)
+
+
+@yol.get("/{kombin_id}/gorsel")
+def gorsel(
+    kombin_id: int,
+    kullanici_id: Kullanici,
+    yer_bul: Annotated[YerBulucu, Depends(yer_bulucu)],
+    kes: Annotated[Kesici | None, Depends(kesici)],
+    yeniden: bool = False,
+) -> Response:
+    with havuz.connection() as b:
+        if not tek(b, "SELECT 1 FROM kombin WHERE id = %s AND kullanici_id = %s", (kombin_id, kullanici_id)):
+            raise HTTPException(404, "Kombin bulunamadı.")
+        parcalar = b.execute(
+            """SELECT p.id, p.tur, p.renkler, f.id AS fotograf_id, f.dosya
+               FROM kombin_parca kp JOIN parca p ON p.id = kp.parca_id
+               JOIN parca_kapak k ON k.parca_id = p.id JOIN fotograf f ON f.id = k.fotograf_id
+               WHERE kp.kombin_id = %s""",
+            (kombin_id,),
+        ).fetchall()
+    return figur(parcalar, kullanici_id, yer_bul, kes, yeniden)

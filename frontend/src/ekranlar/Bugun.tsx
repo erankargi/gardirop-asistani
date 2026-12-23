@@ -141,7 +141,7 @@ export default function Bugun({ parcaId }: { parcaId?: number }) {
         </section>
       )}
       {!parcaId && !bekliyor && (
-        <p className="yan"><a href="#/hafta">Haftalık plan</a><a href="#/unutulan">Unutulan parçalar</a></p>
+        <p className="yan"><a href="#/hafta">Haftalık plan</a><a href="#/unutulan">Unutulan parçalar</a><a href="#/benzet">Beğendiğin kombini dolabından kur</a></p>
       )}
     </main>
   )

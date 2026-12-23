@@ -19,11 +19,12 @@ interface SecimOzellikleri {
   baslik: string
   kaynaklar: { kaynak: Kaynak; ad: string; not: string }[]
   aday?: boolean
+  hedef?: string
   children?: ReactNode
 }
 
-/** Kaynağı seçtirir, kırptırır ve yükler. `aday`: almayı düşündüğü ürün. */
-export function FotografSec({ baslik, kaynaklar, aday = false, children }: SecimOzellikleri) {
+/** Kaynağı seçtirir, kırptırır ve yükler. `aday`: dolaba girmeyecek görsel; `hedef`: yüklenince açılan ekran. */
+export function FotografSec({ baslik, kaynaklar, aday = false, hedef = 'onay', children }: SecimOzellikleri) {
   const [secim, setSecim] = useState<{ kaynak: Kaynak; url: string }>()
   useEffect(() => () => { if (secim) URL.revokeObjectURL(secim.url) }, [secim])
 
@@ -32,7 +33,7 @@ export function FotografSec({ baslik, kaynaklar, aday = false, children }: Secim
     if (dosya) setSecim({ kaynak, url: URL.createObjectURL(dosya) })
   }
 
-  if (secim) return <Kirp {...secim} aday={aday} vazgec={() => setSecim(undefined)} />
+  if (secim) return <Kirp {...secim} aday={aday} hedef={hedef} vazgec={() => setSecim(undefined)} />
   return (
     <main>
       <Baslik>{baslik}</Baslik>
@@ -50,7 +51,7 @@ export function FotografSec({ baslik, kaynaklar, aday = false, children }: Secim
   )
 }
 
-function Kirp({ kaynak, url, aday, vazgec }: { kaynak: Kaynak; url: string; aday: boolean; vazgec: () => void }) {
+function Kirp({ kaynak, url, aday, hedef, vazgec }: { kaynak: Kaynak; url: string; aday: boolean; hedef: string; vazgec: () => void }) {
   const resim = useRef<HTMLImageElement>(null)
   const [alan, setAlan] = useState<PercentCrop>()
   const [hazir, setHazir] = useState(false)
@@ -64,7 +65,7 @@ function Kirp({ kaynak, url, aday, vazgec }: { kaynak: Kaynak; url: string; aday
     setHata('')
     try {
       const { id } = await api.yukle(await hazirla(resim.current!, kirp ? alan : undefined), kaynak, kirp, aday)
-      window.location.hash = aday ? `/alayim/${id}` : `/onay/${id}`
+      window.location.hash = `/${hedef}/${id}`
     } catch (h) {
       setHata((h as Error).message)
       setBekliyor(false)
@@ -80,7 +81,7 @@ function Kirp({ kaynak, url, aday, vazgec }: { kaynak: Kaynak; url: string; aday
       <p>
         {zorunlu
           ? 'Parmağını sürükleyip yalnızca kıyafetleri seç. Yüzün, odan ve başkaları dışarıda kalsın. Fotoğrafın aslı telefonundan çıkmaz, yalnızca seçtiğin alan gönderilir.'
-          : 'İstersen parmağını sürükleyip kıyafeti seç. Yazılar ve arka plan dışarıda kalır.'}
+          : `İstersen parmağını sürükleyip ${hedef === 'benzet' ? 'kombinin tamamını' : 'kıyafeti'} seç. Yazılar ve arka plan dışarıda kalır.`}
       </p>
       <small>Gönderilen görsele Google Gemini bakar; ücretsiz sürümünde Google bu görseli kullanabilir.</small>
       <div className="kirp">

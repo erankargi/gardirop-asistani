@@ -122,7 +122,7 @@ def karar_ver(aday: dict[str, Any], dolap: list[dict[str, Any]]) -> dict[str, An
 
 def dolabi_oku(b: Baglanti, kullanici_id: int) -> list[dict[str, Any]]:
     return b.execute(
-        """SELECT p.id, p.tur, p.renkler, p.mevsimler, p.tarzlar, k.fotograf_id,
+        """SELECT p.id, p.tur, p.renkler, p.mevsimler, p.tarzlar, p.kirli, k.fotograf_id,
                   p.olusturuldu > now() - interval '30 days' AS yeni,
                   count(g.gun) AS giyme_sayisi,
                   count(g.gun) FILTER (WHERE g.gun > %s) AS son_ay

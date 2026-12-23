@@ -15,7 +15,7 @@ const BOS: Ozellikler = { tur: '', renkler: [], mevsimler: [], tarzlar: [] }
 export default function Alayim({ fotografId }: { fotografId?: number }) {
   if (!fotografId)
     return (
-      <FotografSec aday baslik={BASLIK} kaynaklar={KAYNAKLAR}>
+      <FotografSec aday hedef="alayim" baslik={BASLIK} kaynaklar={KAYNAKLAR}>
         <a href="#/eksik">
           <b>Dolabımda ne eksik?</b>
           <span>Elinde bir ürün yoksa, hangi parçanın işine yarayacağına bak.</span>
@@ -162,7 +162,7 @@ function Sonuc({ fotografId }: { fotografId: number }) {
       {!bekliyor && !dolapta && (
         <div className="alt">
           <button className="sade" onClick={sil}>Görseli sil</button>
-          <small>Dolabına eklemezsen bu görsel, yeni bir ürün sorduğunda silinir.</small>
+          <small>Dolabına eklemezsen bu görsel, yeni bir ürün sorduğunda ya da "Bu kombini bende kur"a görsel verdiğinde silinir.</small>
         </div>
       )}
     </main>

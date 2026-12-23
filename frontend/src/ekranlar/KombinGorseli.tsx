@@ -4,8 +4,8 @@ import { adi } from '../kiyafet'
 import KombinCizimi from './KombinCizimi'
 import { Benekler } from './ortak'
 
-/** Figür ve parça listesi. Önce çizim ve fotoğraflar durur; kesilmiş hâlleri hazır olunca yerlerine geçer. */
-export default function KombinGorseli({ kombin }: { kombin: Kombin }) {
+/** Figür ve parça listesi; `id` yoksa kombin kaydedilmemiştir. Önce çizim ve fotoğraflar durur; kesilmiş hâlleri hazır olunca yerlerine geçer. */
+export default function KombinGorseli({ kombin }: { kombin: Pick<Kombin, 'parcalar'> & { id?: number } }) {
   const [adres, setAdres] = useState('')
   const [durum, setDurum] = useState<'hazirlaniyor' | 'olmadi' | 'bitti'>('hazirlaniyor')
   const [not, setNot] = useState('')

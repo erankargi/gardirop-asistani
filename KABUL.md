@@ -83,3 +83,12 @@ Durum: 36-40 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumu
 38. Bir günün kombini kurulamazsa nedeni o günün altında yazıyor, öbür günler kaydediliyor. Gemini çalışmazsa eski plan duruyor.
 39. Yalnızca değiştirdiğim gün yeniden soruluyor. Plandan sonra parça kirliye atılır, silinir ya da tahmin değişirse o günün altında yazıyor.
 40. Günü gelen kombin "Bugün ne giysem?"de kendiliğinden çıkıyor; parçası silinmiş ya da kirlideyse çıkmıyor. Plandan çıkardığım kombin o gün yeniden önerilebiliyor.
+
+# 3. adım, üçüncü parça: "Bu kombini bende kur"
+
+Durum: 41-44 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle henüz denenmedi.
+
+41. Beğendiğim kombinin görselini verince her parçanın dolabımdaki en yakınını buluyor, tek figürde gösteriyor ve neyin farklı olduğunu yazıyor. Seçtiği parçaların hepsi aynı mevsimde giyilebiliyor; daha yakını bu yüzden seçilmediyse söylüyor.
+42. Dolabımda karşılığı olmayan parçayı söylüyor. Kirlideki parçayı seçmiyor ama daha yakınsa yazıyor. Görselde olmayan ayakkabı gibi gerekli parçayı kendisi ekleyip bunu belirtiyor.
+43. Her görevden bir parça seçiliyor. Öbürünü seçersem onun yerine geçiyor. Yanlış tanınan parçayı düzeltebiliyor, Gemini cevap vermezse parçaları kendim girebiliyorum. Bağlantı koparsa girdiğim kaybolmuyor.
+44. Yalnızca benim dolabıma bakıyor. Görsel dolabıma girmiyor, giyilmiş sayılmıyor, yeni görsel verince siliniyor.
