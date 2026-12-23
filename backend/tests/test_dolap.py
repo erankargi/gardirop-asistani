@@ -9,7 +9,7 @@ import httpx
 import pytest
 from PIL import Image
 
-from app import ayar
+from app import ayar, fotograf
 from app import gemini as g
 from app.veritabani import havuz
 
@@ -197,6 +197,19 @@ def test_9_her_istek_kaydedilir_ve_fotograf_bir_kez_sorulur(ben, gemini):
     assert iyi["duzeltildi"] is True and hatali["duzeltildi"] is None
 
 
+@pytest.mark.parametrize(("dolu_kez", "istek", "olur"), [(1, 2, True), (3, 4, True), (9, 4, False)])
+def test_8_model_doluysa_kendisi_yeniden_dener(ben, gemini, monkeypatch, dolu_kez, istek, olur):
+    beklenen = []
+    monkeypatch.setattr(fotograf.time, "sleep", beklenen.append)
+    gemini.hatalar = [g.TanimaHatasi(g.YOGUN, "HTTP 503: dolu", gecici=True)] * dolu_kez
+    f = yukle(ben).json()["id"]
+    y = ben.post(f"/api/fotograflar/{f}/tani").json()
+    assert (y["hata"], len(y["parcalar"])) == ((None, 1) if olur else (g.YOGUN, 0))
+    assert beklenen == list(fotograf.BEKLEMELER[: istek - 1])
+    hatalar = [i["hata"] for i in istekler()]  # her deneme ayrı kaydedilir
+    assert hatalar == ["HTTP 503: dolu"] * (istek - olur) + [None] * olur
+
+
 def test_9_duzeltme_ne_zaman_sayilir(ben, gemini):
     gemini.cevap = [{**MONT, "renkler": ["siyah", "sarı"]}, KOT]
     ekle(
@@ -247,21 +260,22 @@ def test_gemini_istegi_ve_cevabi(ag):
 
 
 @pytest.mark.parametrize(
-    ("kurulum", "mesaj"),
+    ("kurulum", "mesaj", "gecici"),
     [
-        ({"durum": 429, "govde": {}}, g.YOGUN),
-        ({"durum": 503, "govde": {}}, g.YOGUN),
-        ({"durum": 400, "govde": {}}, g.OLMADI),
-        ({"hata": httpx.ReadTimeout("x")}, g.YOGUN),
-        ({"govde": cikti("bozuk")}, g.OLMADI),
-        ({"govde": cikti('{"parcalar": [{"tur": "uçak"}]}')}, g.OLMADI),
-        ({"govde": {}}, g.OLMADI),
+        ({"durum": 429, "govde": {}}, g.YOGUN, False),
+        ({"durum": 503, "govde": {}}, g.YOGUN, True),
+        ({"durum": 400, "govde": {}}, g.OLMADI, False),
+        ({"hata": httpx.ReadTimeout("x")}, g.YOGUN, False),
+        ({"govde": cikti("bozuk")}, g.OLMADI, False),
+        ({"govde": cikti('{"parcalar": [{"tur": "uçak"}]}')}, g.OLMADI, False),
+        ({"govde": {}}, g.OLMADI, False),
     ],
 )
-def test_gemini_hatalari_anlasilir_mesaja_doner(ag, kurulum, mesaj):
+def test_gemini_hatalari_anlasilir_mesaja_doner(ag, kurulum, mesaj, gecici):
     ag(**kurulum)
-    with pytest.raises(g.TanimaHatasi, match=mesaj[:20]):
+    with pytest.raises(g.TanimaHatasi, match=mesaj[:20]) as h:
         g.tani(b"resim")
+    assert h.value.gecici is gecici
 
 
 def test_kapak_parcanin_tek_basina_gorundugu_fotograftir(ben, gemini):

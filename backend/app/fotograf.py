@@ -22,6 +22,7 @@ yol = APIRouter(prefix="/api/fotograflar")
 
 EN_BUYUK_DOSYA = 8 * 1024 * 1024
 EN_BUYUK_KENAR = 1280
+BEKLEMELER = (1.0, 3.0, 6.0)  # model doluyken denemeler arası saniye
 Kaynak = Literal["ayna", "galeri", "ekran"]
 
 
@@ -120,6 +121,33 @@ def _benzerler(b: Baglanti, kullanici_id: int, o: Ozellikler) -> list[dict[str, 
     ).fetchall()
 
 
+def _istegi_yaz(kullanici_id: int, fotograf_id: int, sure: float, hata: str | None) -> None:
+    with havuz.connection() as b:
+        b.execute(
+            """INSERT INTO model_istegi (kullanici_id, fotograf_id, model, sure_ms, hata)
+               SELECT %s, id, %s, %s, %s FROM fotograf WHERE id = %s""",
+            (kullanici_id, ayar.GEMINI_MODELI, round(sure * 1000), hata, fotograf_id),
+        )
+
+
+def _sor(tani: Taniyici, jpeg: bytes, kullanici_id: int, fotograf_id: int) -> list[Ozellikler]:
+    """Model doluysa bekleyip yeniden sorar; her deneme ayrı kaydedilir."""
+    for bekle in (*BEKLEMELER, None):
+        basla = time.monotonic()
+        try:
+            oneriler = tani(jpeg)
+        except TanimaHatasi as h:
+            if h.kayit != ANAHTAR_YOK:  # Gemini'ye hiç gidilmediyse istek sayılmaz
+                _istegi_yaz(kullanici_id, fotograf_id, time.monotonic() - basla, h.kayit)
+            if not h.gecici or bekle is None:
+                raise
+            time.sleep(bekle)
+        else:
+            _istegi_yaz(kullanici_id, fotograf_id, time.monotonic() - basla, None)
+            return oneriler
+    raise AssertionError  # döngü ya döner ya hata verir
+
+
 @yol.post("/{fotograf_id}/tani")
 def tanit(
     fotograf_id: int, kullanici_id: Kullanici, tani: Annotated[Taniyici, Depends(taniyici)]
@@ -128,29 +156,16 @@ def tanit(
     with havuz.connection() as b:
         satir = _fotograf(b, fotograf_id, kullanici_id)
     hata = None
+    oneriler: list[Ozellikler] = []
     if satir["tanima"] is None:
         # Gemini beklenirken veritabanı bağlantısı tutulmaz.
         jpeg = (ayar.FOTOGRAF_KLASORU / satir["dosya"]).read_bytes()
-        basla, kayit = time.monotonic(), None
-        oneriler: list[Ozellikler] = []
         try:
-            oneriler = tani(jpeg)
+            oneriler = _sor(tani, jpeg, kullanici_id, fotograf_id)
         except TanimaHatasi as h:
-            hata, kayit = str(h), h.kayit
-        with havuz.connection() as b:
-            if kayit != ANAHTAR_YOK:  # Gemini'ye hiç gidilmediyse istek sayılmaz
-                b.execute(
-                    """INSERT INTO model_istegi (kullanici_id, fotograf_id, model, sure_ms, hata)
-                   SELECT %s, id, %s, %s, %s FROM fotograf WHERE id = %s""",
-                    (
-                        kullanici_id,
-                        ayar.GEMINI_MODELI,
-                        round((time.monotonic() - basla) * 1000),
-                        kayit,
-                        fotograf_id,
-                    ),
-                )
-            if not hata:
+            hata = str(h)
+        else:
+            with havuz.connection() as b:
                 b.execute(
                     "UPDATE fotograf SET tanima = %s WHERE id = %s",
                     (json.dumps([o.model_dump() for o in oneriler]), fotograf_id),

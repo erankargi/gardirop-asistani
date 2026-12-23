@@ -25,11 +25,15 @@ SORU = (
 
 
 class TanimaHatasi(Exception):
-    """Mesajı kullanıcıya gösterilir; `kayit` yalnızca model_istegi tablosuna yazılır."""
+    """Mesajı kullanıcıya gösterilir; `kayit` yalnızca model_istegi tablosuna yazılır.
 
-    def __init__(self, mesaj: str, kayit: str) -> None:
+    `gecici`: model o an doluydu, birkaç saniye sonra yeniden sormaya değer.
+    """
+
+    def __init__(self, mesaj: str, kayit: str, gecici: bool = False) -> None:
         super().__init__(mesaj)
         self.kayit = kayit
+        self.gecici = gecici
 
 
 class Tanima(BaseModel):
@@ -89,7 +93,9 @@ def tani(jpeg: bytes) -> list[Ozellikler]:
         raise TanimaHatasi(YOGUN, type(h).__name__) from None
     if yanit.status_code != 200:
         mesaj = YOGUN if yanit.status_code in (429, 500, 503) else OLMADI
-        raise TanimaHatasi(mesaj, f"HTTP {yanit.status_code}: {yanit.text[:300]}")
+        # 429 (kota) burada yok: hemen yeniden sormak kotayı daha çabuk bitirir.
+        gecici = yanit.status_code in (500, 503)
+        raise TanimaHatasi(mesaj, f"HTTP {yanit.status_code}: {yanit.text[:300]}", gecici)
     try:
         metin = "".join(
             p.get("text", "")

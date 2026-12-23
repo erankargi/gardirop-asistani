@@ -24,9 +24,12 @@ KOT = {"tur": "pantolon", "renkler": ["mavi"], "mevsimler": ["bahar", "kış"], 
 class SahteGemini:
     def __init__(self):
         self.cevap, self.hata, self.gelen = [MONT], None, []
+        self.hatalar = []  # sırayla verilir, bitince normal cevaba dönülür
 
     def __call__(self, jpeg):
         self.gelen.append(jpeg)
+        if self.hatalar:
+            raise self.hatalar.pop(0)
         if self.hata:
             raise self.hata
         return [Ozellikler.model_validate(p) for p in self.cevap]
