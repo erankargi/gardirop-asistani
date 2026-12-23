@@ -196,6 +196,12 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   // 17: giyildi sayılır, sayfa yenilenince durur, geri alınır
   await page.getByRole('button', { name: 'Bunu giyiyorum' }).click()
   await expect(page.getByText('Bugün giydiğin olarak kaydedildi.')).toBeVisible()
+  // Bu görsel geç gelsin: aşağıda parça düzeltilince eski görsel yenisi sanılmamalı
+  await page.route('**/gorsel', async (r) => {
+    const eski = await r.fetch()
+    await new Promise((bitti) => setTimeout(bitti, 4000))
+    await r.fulfill({ response: eski }).catch(() => {})
+  }, { times: 1 })
   await page.reload()
   await expect(page.getByText('Bugün giydiğin olarak kaydedildi.')).toBeVisible()
   await page.getByRole('link', { name: 'Dolabıma dön' }).click()

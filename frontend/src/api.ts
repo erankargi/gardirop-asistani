@@ -83,7 +83,7 @@ interface Gorsel {
   resim: Blob | null // fotoğraflardan kurulamıyorsa null
   kesilemeyen: number[] // parça numaraları
 }
-const gorseller = new Map<number, Promise<Gorsel>>()
+const gorseller = new Map<string, Promise<Gorsel>>()
 
 async function gorselAl(id: number, yeniden: boolean): Promise<Gorsel> {
   const yanit = await gonder('GET', `/kombinler/${id}/gorsel${yeniden ? '?yeniden=true' : ''}`)
@@ -123,10 +123,12 @@ export const api = {
   /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin. */
   kombin: (yer: string, hava?: HavaSinifi, istemedigi?: number) =>
     istek<Kombin>('POST', '/kombinler', { yer, hava, istemedigi }),
-  gorsel: (id: number, yeniden = false) => {
+  gorsel: (id: number, parcalar: Kombin['parcalar'], yeniden = false) => {
     // Ekran aynı anda iki kez açılırsa tek istek gider; Gemini'nin ücretsiz sınırı boşa harcanmaz.
-    const suren = gorseller.get(id) ?? gorselAl(id, yeniden).finally(() => gorseller.delete(id))
-    gorseller.set(id, suren)
+    // Parça bu arada düzeltildiyse süren istek eski görseli getirir, yenisi istenir.
+    const anahtar = JSON.stringify([id, yeniden, parcalar.map((p) => [p.id, p.tur, p.renkler, p.fotograf_id])])
+    const suren = gorseller.get(anahtar) ?? gorselAl(id, yeniden).finally(() => gorseller.delete(anahtar))
+    gorseller.set(anahtar, suren)
     return suren
   },
   giydim: (id: number) => istek<void>('POST', `/kombinler/${id}/giydim`),

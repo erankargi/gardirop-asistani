@@ -13,7 +13,7 @@ export default function KombinGorseli({ kombin }: { kombin: Kombin }) {
   useEffect(() => {
     let kapandi = false
     let yeni = ''
-    api.gorsel(kombin.id, deneme > 0).then(
+    api.gorsel(kombin.id, kombin.parcalar, deneme > 0).then(
       ({ resim, kesilemeyen }) => {
         if (kapandi) return
         setAdres(resim ? (yeni = URL.createObjectURL(resim)) : '')
