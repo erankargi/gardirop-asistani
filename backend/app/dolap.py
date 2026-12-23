@@ -1,0 +1,111 @@
+"""Dolabım listesi, parça detayı, düzeltme ve silme."""
+
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+
+from . import ayar
+from .giris import Kullanici
+from .kiyafet import Mevsim, Ozellikler, Renk, Tur
+from .veritabani import Baglanti, Db, havuz, tek
+
+yol = APIRouter(prefix="/api/parcalar")
+
+
+@yol.get("")
+def listele(
+    kullanici_id: Kullanici,
+    b: Db,
+    tur: Tur | None = None,
+    renk: Renk | None = None,
+    mevsim: Mevsim | None = None,
+) -> list[dict[str, Any]]:
+    return b.execute(
+        """SELECT p.id, p.tur, p.renkler, p.mevsimler, p.tarzlar,
+                  (SELECT fotograf_id FROM parca_kapak WHERE parca_id = p.id) AS fotograf_id,
+                  (SELECT count(*) FROM giyme WHERE parca_id = p.id) AS giyme_sayisi
+           FROM parca p
+           WHERE p.kullanici_id = %(k)s
+             AND (%(tur)s::text IS NULL OR p.tur = %(tur)s)
+             AND (%(renk)s::text IS NULL OR %(renk)s = ANY (p.renkler))
+             AND (%(mevsim)s::text IS NULL OR %(mevsim)s = ANY (p.mevsimler))
+           ORDER BY p.id DESC""",
+        {"k": kullanici_id, "tur": tur, "renk": renk, "mevsim": mevsim},
+    ).fetchall()
+
+
+def _kilitle(b: Baglanti, parca_id: int, kullanici_id: int) -> dict[str, Any]:
+    parca = tek(
+        b,
+        """SELECT id, tur, renkler, mevsimler, tarzlar FROM parca
+           WHERE id = %s AND kullanici_id = %s FOR UPDATE""",
+        (parca_id, kullanici_id),
+    )
+    if not parca:
+        raise HTTPException(404, "Parça bulunamadı.")
+    return parca
+
+
+@yol.put("/{parca_id}", status_code=204)
+def duzelt(parca_id: int, yeni: Ozellikler, kullanici_id: Kullanici, b: Db) -> None:
+    if yeni.ayni(Ozellikler.model_validate(_kilitle(b, parca_id, kullanici_id))):
+        return
+    b.execute(
+        "UPDATE parca SET tur = %s, renkler = %s, mevsimler = %s, tarzlar = %s WHERE id = %s",
+        (yeni.tur, yeni.renkler, yeni.mevsimler, yeni.tarzlar, parca_id),
+    )
+    # Onayda gözden kaçan hata da ölçüme girsin: parçanın ilk fotoğrafının tanıması düzeltilmiş sayılır.
+    b.execute(
+        """UPDATE model_istegi SET duzeltildi = true
+           WHERE duzeltildi IS NOT NULL
+             AND fotograf_id = (SELECT min(fotograf_id) FROM parca_fotograf WHERE parca_id = %s)""",
+        (parca_id,),
+    )
+
+
+@yol.delete("/{parca_id}", status_code=204)
+def sil(parca_id: int, kullanici_id: Kullanici) -> None:
+    """Parçayı ve başka parçada kullanılmayan fotoğraflarını kalıcı olarak siler."""
+    with havuz.connection() as b:
+        _kilitle(b, parca_id, kullanici_id)
+        # Kilit: aynı fotoğraftaki iki parça aynı anda silinirse fotoğraf arada kalmasın.
+        fotograflar = b.execute(
+            """SELECT id FROM fotograf
+               WHERE id IN (SELECT fotograf_id FROM parca_fotograf WHERE parca_id = %s)
+               ORDER BY id FOR UPDATE""",
+            (parca_id,),
+        ).fetchall()
+        b.execute("DELETE FROM parca WHERE id = %s", (parca_id,))
+        silinen = b.execute(
+            """DELETE FROM fotograf f WHERE id = ANY (%s)
+               AND NOT EXISTS (SELECT FROM parca_fotograf WHERE fotograf_id = f.id) RETURNING dosya""",
+            ([f["id"] for f in fotograflar],),
+        ).fetchall()
+    # Dosyalar, veritabanı kaydı kesinleştikten sonra silinir.
+    for f in silinen:
+        (ayar.FOTOGRAF_KLASORU / f["dosya"]).unlink(missing_ok=True)
+
+
+@yol.get("/{parca_id}")
+def detay(parca_id: int, kullanici_id: Kullanici, b: Db) -> dict[str, Any]:
+    parca = tek(
+        b,
+        "SELECT id, tur, renkler, mevsimler, tarzlar FROM parca WHERE id = %s AND kullanici_id = %s",
+        (parca_id, kullanici_id),
+    )
+    if not parca:
+        raise HTTPException(404, "Parça bulunamadı.")
+    fotograflar = b.execute(
+        """SELECT pf.fotograf_id FROM parca_fotograf pf JOIN parca_kapak k USING (parca_id)
+           WHERE pf.parca_id = %s
+           ORDER BY pf.fotograf_id = k.fotograf_id DESC, pf.fotograf_id DESC""",
+        (parca_id,),
+    ).fetchall()
+    giyme = tek(b, "SELECT count(*) AS sayi, max(gun) AS son FROM giyme WHERE parca_id = %s", (parca_id,))
+    assert giyme  # noqa: S101
+    return {
+        **parca,
+        "fotograflar": [f["fotograf_id"] for f in fotograflar],
+        "giyme_sayisi": giyme["sayi"],
+        "son_giyme": giyme["son"],
+    }

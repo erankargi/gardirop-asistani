@@ -9,3 +9,7 @@ node_modules/
 .claude/settings.local.json
 deneme/sonuclar_kisa.csv
 deneme/kombinler.html
+backend/veri/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

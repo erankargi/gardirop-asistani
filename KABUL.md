@@ -1,6 +1,6 @@
 # 1. adım ne zaman bitti sayılır?
 
-Durum: taslak, onay bekliyor. Her madde otomatik testle ya da telefonda denenerek kontrol edilir.
+Durum: liste onaylandı. A bölümünün 10 maddesi otomatik testlerde geçiyor (`backend/tests`, `frontend/e2e`); bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle iki ayna fotoğrafı da uygulama içinden eklendi: parçalar ayrı ayrı listelendi, dolaptaki sweatshirt eşleştirildi, aynı gün iki kez giyilmiş sayılmadı. B bölümüne başlanmadı.
 
 ## A. Kendi bilgisayarında çalışan sürüm
 
@@ -13,12 +13,13 @@ Durum: taslak, onay bekliyor. Her madde otomatik testle ya da telefonda denenere
 7. Dolabımı tür, renk ve mevsime göre filtreleyebiliyorum. Parçanın fotoğraflarını ve kaç kez giyildiğini görüyorum.
 8. Gemini cevap vermezse ya da günlük sınır dolarsa fotoğraf kaybolmuyor, bilgileri elle girebiliyorum.
 9. Gemini'ye giden her istek kaydediliyor: süre, hata, benim düzeltip düzeltmediğim.
+10. Dolaptaki parçayı sonradan düzeltebiliyor ya da silebiliyorum. Silince yalnızca o parçaya ait fotoğraflar da siliniyor.
 
 ## B. Yayındaki sürüm
 
-10. iPhone'da Safari'den açılıyor, ana ekrana ekleniyor, 1-9 arası orada da çalışıyor.
-11. Hazır dolaplı demo hesabına girilebiliyor, o hesapla fotoğraf yüklenemiyor.
+11. iPhone'da Safari'den açılıyor, ana ekrana ekleniyor, 1-10 arası orada da çalışıyor.
+12. Hazır dolaplı demo hesabına girilebiliyor, o hesapla fotoğraf yüklenemiyor.
 
 ## Ölçüm
 
-Mevsim ve tarz tanıma ile ayna fotoğrafı henüz ölçülmedi. A bitince etiketlenmiş fotoğraflarla ölçülür, rakam o zaman yazılır.
+Mevsim ve tarz 29 görselde ölçüldü, sonuç README'de. Ayna fotoğrafı henüz ölçülmedi; etiketlenmiş fotoğraflarla ölçülür, rakam o zaman yazılır.
