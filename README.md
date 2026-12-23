@@ -15,7 +15,7 @@ Hedeflenen iki soru:
 2. Gemini parçaları, renklerini, mevsimlerini ve tarzlarını önerir. Sen düzeltip onaylarsın.
 3. Dolapta aynı türde ve ortak renkte parça varsa "Bu, şu parça mı?" diye sorar. Evet dersen yeni parça açılmaz, fotoğraf ona eklenir.
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
-5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
+5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin. Yıkamadaki parçayı "kirliye at" diye işaretlersen kombinde önerilmez; yıkananların işaretini tek tek ya da hepsini birden kaldırırsın.
 6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. Kombini, kendi fotoğraflarından kesilen parçalar tek figüre giydirilmiş olarak görürsün. "Bunu giyiyorum" dersen giyme sayısı artar.
 7. "Bunu alayım mı?" ekranında ürünün görselini ya da kabinde çektiğin fotoğrafı verirsin. Gemini ürünü tanır, kod dolabınla karşılaştırıp "al" ya da "bekle" der ve nedenini yazar. Sorulan ürün, sen eklemeden dolaba girmez.
 8. "Dolabımda ne eksik?" ekranı, dolaba hangi tek parça girerse en çok işe yarayacağını söyler. Eksik yoksa "bir şey alma" der.

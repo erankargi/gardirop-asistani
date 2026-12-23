@@ -1,6 +1,6 @@
 # Gardırop asistanı: proje planı
 
-**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü, 2. adımın ilk parçası ("Bugün ne giysem?") ve 3. adımın ilk iki parçası ("Bunu alayım mı?", "Dolabımda ne eksik?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
+**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü, 2. adımın ilk iki parçası ("Bugün ne giysem?", "Kirlide") ve 3. adımın ilk iki parçası ("Bunu alayım mı?", "Dolabımda ne eksik?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
@@ -64,7 +64,7 @@
 | Tablo | İçinde ne var? | Adım |
 |---|---|---|
 | **kullanici** | E-posta, şifrenin hash'i | 1 |
-| **parca** | Tür, renk, mevsim, tarz (günlük, spor, iş, şık) | 1 (marka, fiyat ve kirlide sonra) |
+| **parca** | Tür, renk, mevsim, tarz (günlük, spor, iş, şık) | 1 (kirlide 2. adımda; marka ve fiyat sonra) |
 | **fotograf** | Dosya yolu, kaynağı (ayna, galeri, ekran görüntüsü), tarih | 1 |
 | **parca_fotograf** | Hangi parça hangi fotoğrafta (çoka çok) | 1 |
 | **giyme** | Hangi parça hangi gün giyildi | 1 |
@@ -89,7 +89,7 @@ Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kul
 Tür ve renk 30, mevsim ve tarz 29 fotoğrafta denendi, sonuç README'de. Ayna fotoğrafı etiketlenmiş fotoğraflarla ölçülecek; rakam o zaman yazılacak.
 
 ## Sıradaki işler
-1. 2. adımın kalanı: kirlide, haftalık plan, unutulan parçalar.
+1. 2. adımın kalanı: haftalık plan, unutulan parçalar.
 2. Kombin beğenilmediğinde nedenini sormak.
 3. Ayna fotoğrafı tanımayı ölçmek.
 4. 3. adımın kalanı: bu kombini bende kur.
