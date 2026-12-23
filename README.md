@@ -7,7 +7,7 @@ Hedeflenen iki soru:
 - **Bugün ne giysem?** Havaya ve gidilecek yere göre dolaptaki parçalardan kombin önerir.
 - **Bunu alayım mı?** Dolapta benzeri var mı bakar, "al" ya da "bekle" der.
 
-**Durum:** Parça ekleme ve dolap ekranları kendi bilgisayarında çalışıyor, henüz yayında değil. Otomatik testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi. "Bugün ne giysem?" ve "Bunu alayım mı?" yazılmadı; kombin önerisi ayrı bir denemede ölçüldü.
+**Durum:** Parça ekleme, dolap ve "Bugün ne giysem?" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi. "Bunu alayım mı?" henüz yazılmadı.
 
 ## Şu an ne yapıyor?
 
@@ -16,8 +16,9 @@ Hedeflenen iki soru:
 3. Dolapta aynı türde ve ortak renkte parça varsa "Bu, şu parça mı?" diye sorar. Evet dersen yeni parça açılmaz, fotoğraf ona eklenir.
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
 5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
+6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. "Bunu giyiyorum" dersen giyme sayısı artar.
 
-Gemini yoğunsa uygulama birkaç saniye arayla üç kez daha dener. Yine olmazsa fotoğraf kaybolmaz, bilgiler elle girilir. Seçilen görsel tanıma için Gemini'ye gider; ücretsiz katmanda Google bunu kullanabilir.
+Gemini yoğunsa uygulama birkaç saniye arayla üç kez daha dener. Yine olmazsa fotoğraf kaybolmaz, bilgiler elle girilir. Tanıma için seçilen görsel, kombin için uygun parçaların türü, rengi ve tarzı ile hava ve gidilecek yer Gemini'ye gider; ücretsiz katmanda Google bunları kullanabilir.
 
 ## Çalıştırma
 
@@ -35,7 +36,7 @@ Asistanın çalışması için Gemini anahtarını kopyalayıp `basla.sh`'ı ça
 | Yer | İçinde ne var? |
 |---|---|
 | `PLAN.md` | Özellikler, adımlar, ekranlar, tablolar ve kurallar |
-| `KABUL.md` | 1. adımın bitmiş sayılması için gerekenler |
+| `KABUL.md` | Adımların bitmiş sayılması için gerekenler |
 | `backend/` | FastAPI sunucusu, PostgreSQL tabloları ve testleri |
 | `frontend/` | React ile telefona göre yazılmış ekranlar |
 | `deneme/` | Kıyafet tanıma ve kombin denemeleri |
@@ -69,6 +70,8 @@ Soru aynı görsellere bakılarak iki kez düzeltildi; yeni fotoğraflarda sonu�
 - 10 kombinin 10'u ilk denemede kurallara uydu, 10'u da mantıklı bulundu.
 - Değerlendiren tek kişiydi, parçaların hava ve tarz bilgisi elle yazıldı.
 - Zayıf yanı: her gün ayrı sorulduğu için aynı parçalara yöneliyor. İki günün kombini aynı çıktı.
+
+Uygulamaya eklendikten sonra 24 parçalık gerçek bir dolapla 10 kombin daha istendi: 7'si o günün gerçek havasıyla, 3'ü elle seçilen havayla. 10'u da ilk cevapta kurallara uydu. Bu kombinleri kimse puanlamadı, cevapları repoda saklanmadı.
 
 ## Denemeyi çalıştırma
 

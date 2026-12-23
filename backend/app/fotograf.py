@@ -3,7 +3,6 @@
 import io
 import json
 import secrets
-import time
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
@@ -13,7 +12,7 @@ from psycopg.rows import DictRow
 from pydantic import BaseModel, Field
 
 from . import ayar
-from .gemini import ANAHTAR_YOK, TanimaHatasi, Taniyici, taniyici
+from .gemini import AsistanHatasi, Taniyici, taniyici, yeniden_dene
 from .giris import Kullanici
 from .kiyafet import Ozellikler
 from .veritabani import Baglanti, Db, havuz, tek
@@ -22,7 +21,6 @@ yol = APIRouter(prefix="/api/fotograflar")
 
 EN_BUYUK_DOSYA = 8 * 1024 * 1024
 EN_BUYUK_KENAR = 1280
-BEKLEMELER = (1.0, 3.0, 6.0)  # model doluyken denemeler arası saniye
 Kaynak = Literal["ayna", "galeri", "ekran"]
 
 
@@ -130,24 +128,6 @@ def _istegi_yaz(kullanici_id: int, fotograf_id: int, sure: float, hata: str | No
         )
 
 
-def _sor(tani: Taniyici, jpeg: bytes, kullanici_id: int, fotograf_id: int) -> list[Ozellikler]:
-    """Model doluysa bekleyip yeniden sorar; her deneme ayrı kaydedilir."""
-    for bekle in (*BEKLEMELER, None):
-        basla = time.monotonic()
-        try:
-            oneriler = tani(jpeg)
-        except TanimaHatasi as h:
-            if h.kayit != ANAHTAR_YOK:  # Gemini'ye hiç gidilmediyse istek sayılmaz
-                _istegi_yaz(kullanici_id, fotograf_id, time.monotonic() - basla, h.kayit)
-            if not h.gecici or bekle is None:
-                raise
-            time.sleep(bekle)
-        else:
-            _istegi_yaz(kullanici_id, fotograf_id, time.monotonic() - basla, None)
-            return oneriler
-    raise AssertionError  # döngü ya döner ya hata verir
-
-
 @yol.post("/{fotograf_id}/tani")
 def tanit(
     fotograf_id: int, kullanici_id: Kullanici, tani: Annotated[Taniyici, Depends(taniyici)]
@@ -161,8 +141,10 @@ def tanit(
         # Gemini beklenirken veritabanı bağlantısı tutulmaz.
         jpeg = (ayar.FOTOGRAF_KLASORU / satir["dosya"]).read_bytes()
         try:
-            oneriler = _sor(tani, jpeg, kullanici_id, fotograf_id)
-        except TanimaHatasi as h:
+            oneriler = yeniden_dene(
+                lambda: tani(jpeg), lambda sure, h: _istegi_yaz(kullanici_id, fotograf_id, sure, h)
+            )
+        except AsistanHatasi as h:
             hata = str(h)
         else:
             with havuz.connection() as b:
@@ -236,9 +218,10 @@ def onayla(fotograf_id: int, onay: Onay, kullanici_id: Kullanici, b: Db) -> dict
     for parca_id in idler:
         b.execute("INSERT INTO parca_fotograf VALUES (%s, %s)", (parca_id, fotograf_id))
         if foto["kaynak"] == "ayna":
+            # Çakışırsa kayıt artık aynadan sayılır: "Bunu giyiyorum" geri alınsa da durur.
             b.execute(
                 """INSERT INTO giyme VALUES (%s, (%s AT TIME ZONE 'Europe/Istanbul')::date)
-                   ON CONFLICT DO NOTHING""",
+                   ON CONFLICT (parca_id, gun) DO UPDATE SET kombin_id = NULL""",
                 (parca_id, foto["olusturuldu"]),  # onay ertesi güne kalsa da giyildiği gün doğru yazılır
             )
     b.execute("UPDATE fotograf SET onaylandi = true WHERE id = %s", (fotograf_id,))

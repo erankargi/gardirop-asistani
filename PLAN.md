@@ -1,6 +1,6 @@
 # Gardırop asistanı: proje planı
 
-**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü yazıldı (`KABUL.md`, A bölümü). Yayına alınmadı.
+**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü ve 2. adımın ilk parçası ("Bugün ne giysem?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
@@ -20,7 +20,7 @@
 
 **Mobil uygulama yapılmayacak.** Ücretsiz Apple hesabıyla iPhone'a kurulan uygulama 7 günde bir yenilenmek zorunda, App Store ücretli. Backend ayrı olduğu için sonradan eklenebilir.
 
-**Ücretsiz sınırı aşmamak için:** fotoğraf küçültülüp gönderilir, her fotoğraf bir kez tanıtılır ve sonucu saklanır, hava durumu günde bir kez alınır. Model kolayca değiştirilebilecek şekilde yazılır.
+**Ücretsiz sınırı aşmamak için:** fotoğraf küçültülüp gönderilir, her fotoğraf bir kez tanıtılır ve sonucu saklanır, hava durumu bir saat saklanır. Model kolayca değiştirilebilecek şekilde yazılır.
 
 ## Özellikler
 
@@ -70,7 +70,7 @@
 | **parca_fotograf** | Hangi parça hangi fotoğrafta (çoka çok) | 1 |
 | **giyme** | Hangi parça hangi gün giyildi | 1 |
 | **model_istegi** | Hangi model, ne kadar sürdü, hata verdi mi, kullanıcı sonucu düzeltti mi | 1 |
-| **kombin** | Tarih, nereye, beğenildi mi, beğenilmediyse nedeni | 2 |
+| **kombin** | Tarih, nereye, hava, giyildi mi ya da istenmedi mi | 2 (beğenilmeme nedeni sonra) |
 | **kombin_parca** | Kombindeki parçalar (çoka çok) | 2 |
 
 ## Kurallar
@@ -88,9 +88,11 @@ Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kul
 Tür ve renk 30, mevsim ve tarz 29 fotoğrafta denendi, sonuç README'de. Ayna fotoğrafı etiketlenmiş fotoğraflarla ölçülecek; rakam o zaman yazılacak.
 
 ## Sıradaki işler
-1. Ayna fotoğrafı tanımayı ölçmek.
-2. 1. adımı yayına almak (`KABUL.md`, B bölümü).
-3. Kombin önerisinde son kombinleri de Gemini'ye göndermek; denemede aynı parçalara yöneldi.
+1. 2. adımın kalanı: kirlide, haftalık plan, unutulan parçalar.
+2. Kombin beğenilmediğinde nedenini sormak.
+3. Ayna fotoğrafı tanımayı ölçmek.
+
+**Ertelendi:** yayına alma (`KABUL.md`, B bölümü).
 
 ## Çalışma düzeni
 - `scripts/kontrol.sh` bütün kontrolleri tek komutla çalıştırır: test, tip kontrolü, lint, gizli anahtar taraması.

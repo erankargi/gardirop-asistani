@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import giris
-from app.gemini import taniyici
+from app.gemini import KombinCevabi, kombinci, taniyici
+from app.hava import havaci, ozetle
 from app.kiyafet import Ozellikler
 from app.main import app
 from app.veritabani import havuz
@@ -35,6 +36,31 @@ class SahteGemini:
         return [Ozellikler.model_validate(p) for p in self.cevap]
 
 
+class SahteKombinci:
+    """Şemaya uyan ilk parçaları seçer; `cevaplar` doluysa önce onları sırayla verir."""
+
+    def __init__(self):
+        self.cevaplar, self.sorular = [], []
+
+    def __call__(self, metin, numaralar):
+        self.sorular.append((metin, numaralar))
+        c = self.cevaplar.pop(0) if self.cevaplar else None
+        if isinstance(c, Exception):
+            raise c
+        return KombinCevabi(parcalar=c, neden="Renkleri uyumlu.")
+
+
+def hava(derece, yagis=0):
+    return ozetle(
+        {
+            "apparent_temperature": [derece] * 24,
+            "precipitation_probability": [yagis] * 24,
+            "weather_code": [3] * 24,
+        },
+        9,
+    )
+
+
 @pytest.fixture(scope="session")
 def sunucu():
     with TestClient(app) as c:
@@ -54,6 +80,16 @@ def gemini():
     app.dependency_overrides[taniyici] = lambda: sahte
     yield sahte
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def kombin(gemini):
+    """Sahte asistan ve 8 derecelik soğuk bir gün; `kombin.derece` ile değişir."""
+    sahte = SahteKombinci()
+    sahte.derece = 8
+    app.dependency_overrides[kombinci] = lambda: sahte
+    app.dependency_overrides[havaci] = lambda: lambda: hava(sahte.derece)
+    return sahte
 
 
 @pytest.fixture

@@ -9,7 +9,7 @@ import httpx
 import pytest
 from PIL import Image
 
-from app import ayar, fotograf
+from app import ayar
 from app import gemini as g
 from app.veritabani import havuz
 
@@ -160,7 +160,7 @@ def test_7_filtre(ben, gemini):
 
 
 def test_8_gemini_cevap_vermezse_fotograf_kaybolmaz(ben, gemini):
-    gemini.hata = g.TanimaHatasi(g.YOGUN, "HTTP 503: dolu")
+    gemini.hata = g.AsistanHatasi(g.YOGUN, "HTTP 503: dolu")
     f = yukle(ben).json()["id"]
     y = ben.post(f"/api/fotograflar/{f}/tani")
     assert y.status_code == 200 and y.json() == {"hata": g.YOGUN, "parcalar": []}
@@ -182,7 +182,7 @@ def test_8_vazgecilen_fotograf_silinir(ben, gemini):
 
 
 def test_9_her_istek_kaydedilir_ve_fotograf_bir_kez_sorulur(ben, gemini):
-    gemini.hata = g.TanimaHatasi(g.YOGUN, "HTTP 503: dolu")
+    gemini.hata = g.AsistanHatasi(g.YOGUN, "HTTP 503: dolu")
     f = yukle(ben).json()["id"]
     ben.post(f"/api/fotograflar/{f}/tani")
     gemini.hata = None
@@ -200,12 +200,12 @@ def test_9_her_istek_kaydedilir_ve_fotograf_bir_kez_sorulur(ben, gemini):
 @pytest.mark.parametrize(("dolu_kez", "istek", "olur"), [(1, 2, True), (3, 4, True), (9, 4, False)])
 def test_8_model_doluysa_kendisi_yeniden_dener(ben, gemini, monkeypatch, dolu_kez, istek, olur):
     beklenen = []
-    monkeypatch.setattr(fotograf.time, "sleep", beklenen.append)
-    gemini.hatalar = [g.TanimaHatasi(g.YOGUN, "HTTP 503: dolu", gecici=True)] * dolu_kez
+    monkeypatch.setattr(g.time, "sleep", beklenen.append)
+    gemini.hatalar = [g.AsistanHatasi(g.YOGUN, "HTTP 503: dolu", gecici=True)] * dolu_kez
     f = yukle(ben).json()["id"]
     y = ben.post(f"/api/fotograflar/{f}/tani").json()
     assert (y["hata"], len(y["parcalar"])) == ((None, 1) if olur else (g.YOGUN, 0))
-    assert beklenen == list(fotograf.BEKLEMELER[: istek - 1])
+    assert beklenen == list(g.BEKLEMELER[: istek - 1])
     hatalar = [i["hata"] for i in istekler()]  # her deneme ayrı kaydedilir
     assert hatalar == ["HTTP 503: dolu"] * (istek - olur) + [None] * olur
 
@@ -262,7 +262,7 @@ def test_gemini_istegi_ve_cevabi(ag):
 @pytest.mark.parametrize(
     ("kurulum", "mesaj", "gecici"),
     [
-        ({"durum": 429, "govde": {}}, g.YOGUN, False),
+        ({"durum": 429, "govde": {}}, g.KOTA, False),
         ({"durum": 503, "govde": {}}, g.YOGUN, True),
         ({"durum": 400, "govde": {}}, g.OLMADI, False),
         ({"hata": httpx.ReadTimeout("x")}, g.YOGUN, False),
@@ -273,7 +273,7 @@ def test_gemini_istegi_ve_cevabi(ag):
 )
 def test_gemini_hatalari_anlasilir_mesaja_doner(ag, kurulum, mesaj, gecici):
     ag(**kurulum)
-    with pytest.raises(g.TanimaHatasi, match=mesaj[:20]) as h:
+    with pytest.raises(g.AsistanHatasi, match=mesaj[:20]) as h:
         g.tani(b"resim")
     assert h.value.gecici is gecici
 

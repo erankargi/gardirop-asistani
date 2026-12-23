@@ -26,6 +26,25 @@ export interface Onaylanan extends Ozellikler {
   mevcut_parca_id: number | null
 }
 
+export type HavaSinifi = 'sıcak' | 'ılık' | 'soğuk'
+export interface Hava {
+  sehir: string
+  sinif: HavaSinifi
+  en_dusuk: number
+  en_yuksek: number
+  yagis: number
+  kar: boolean
+}
+export interface Kombin {
+  id: number
+  yer: string
+  hava: HavaSinifi
+  neden: string
+  notlar: string[]
+  giyildi: boolean
+  parcalar: { id: number; tur: string; renkler: string[]; fotograf_id: number }[]
+}
+
 export class ApiHatasi extends Error {
   durum: number
   constructor(mesaj: string, durum: number) {
@@ -80,6 +99,13 @@ export const api = {
     istek<Benzer[]>('POST', `/fotograflar/${id}/benzerler`, yalnizOzellikler(o)),
   onayla: (id: number, parcalar: Onaylanan[]) => istek<{ parcalar: number[] }>('POST', `/fotograflar/${id}/onayla`, { parcalar }),
   vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
+  hava: () => istek<Hava>('GET', '/hava'),
+  bugunku: () => istek<Kombin[]>('GET', '/kombinler/bugun'),
+  /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin. */
+  kombin: (yer: string, hava?: HavaSinifi, istemedigi?: number) =>
+    istek<Kombin>('POST', '/kombinler', { yer, hava, istemedigi }),
+  giydim: (id: number) => istek<void>('POST', `/kombinler/${id}/giydim`),
+  giymedim: (id: number) => istek<void>('DELETE', `/kombinler/${id}/giydim`),
 }
 
 export const fotografAdresi = (id: number) => `/api/fotograflar/${id}`
