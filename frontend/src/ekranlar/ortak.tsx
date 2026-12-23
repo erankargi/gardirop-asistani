@@ -10,10 +10,13 @@ export function Benekler({ renkler }: { renkler: string[] }) {
   )
 }
 
-export function Baslik({ children }: { children: string }) {
+/** `geri`: Dolabım yerine gelinen ekrana döner. */
+export function Baslik({ children, geri }: { children: string; geri?: boolean }) {
   return (
     <header className="ust">
-      <a className="geri" href="#/" aria-label="Dolabıma dön">‹</a>
+      {geri && history.length > 1
+        ? <button className="geri" aria-label="Geri dön" onClick={() => history.back()}>‹</button>
+        : <a className="geri" href="#/" aria-label="Dolabıma dön">‹</a>}
       <h1>{children}</h1>
     </header>
   )

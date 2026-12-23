@@ -23,6 +23,10 @@ export interface Ozellikler {
 /** "siyah ve sarı mont" */
 export const adi = (p: Pick<Ozellikler, 'tur' | 'renkler'>) => `${p.renkler.join(' ve ')} ${p.tur}`.trim()
 
+/** "3 Kasım 2026" */
+export const gunYaz = (g: string) =>
+  new Date(`${g}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+
 export const dolu = (o: Ozellikler) =>
   Boolean(o.tur && o.renkler.length && o.mevsimler.length && o.tarzlar.length)
 

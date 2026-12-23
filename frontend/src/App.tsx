@@ -8,6 +8,7 @@ import Ekle from './ekranlar/Ekle'
 import Eksik from './ekranlar/Eksik'
 import Giris from './ekranlar/Giris'
 import Onay from './ekranlar/Onay'
+import Unutulan from './ekranlar/Unutulan'
 
 const dinle = (f: () => void) => {
   window.addEventListener('hashchange', f)
@@ -63,7 +64,8 @@ export default function App() {
   if (sayfa === 'ekle') return <Ekle />
   if (sayfa === 'alayim') return <Alayim key={no} fotografId={Number(no) || undefined} />
   if (sayfa === 'eksik') return <Eksik />
-  if (sayfa === 'bugun') return <Bugun />
+  if (sayfa === 'bugun') return <Bugun key={no} parcaId={Number(no) || undefined} />
+  if (sayfa === 'unutulan') return <Unutulan />
   if (sayfa === 'onay' && Number(no)) return <Onay key={no} fotografId={Number(no)} />
   if (sayfa === 'parca' && Number(no)) return <Detay key={no} id={Number(no)} />
   return <Dolabim eposta={oturum.eposta} cikildi={cikildi} />

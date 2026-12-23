@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, fotografAdresi, type ParcaDetayi } from '../api'
-import { adi, dolu, type Ozellikler } from '../kiyafet'
+import { adi, dolu, gunYaz, type Ozellikler } from '../kiyafet'
 import { Baslik, Benekler, OzellikFormu } from './ortak'
-
-const gunYaz = (g: string) =>
-  new Date(`${g}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export default function Detay({ id }: { id: number }) {
   const [parca, setParca] = useState<ParcaDetayi>()
@@ -80,6 +77,7 @@ export default function Detay({ id }: { id: number }) {
             </>
           ) : (
             <>
+              {!parca.kirli && parca.tur !== 'diğer' && <a className="ikinci" href={`#/bugun/${id}`}>Bununla kombin öner</a>}
               <button disabled={bekliyor} onClick={() => isaretle(!parca.kirli)}>{parca.kirli ? 'Yıkandı' : 'Kirliye at'}</button>
               <button disabled={bekliyor} onClick={() => setTaslak(parca)}>Düzelt</button>
               <button className="sade sil" disabled={bekliyor} onClick={sil}>Parçayı sil</button>

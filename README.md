@@ -7,7 +7,7 @@ Hedeflenen iki soru:
 - **Bugün ne giysem?** Havaya ve gidilecek yere göre dolaptaki parçalardan kombin önerir.
 - **Bunu alayım mı?** Dolapta benzeri var mı bakar, "al" ya da "bekle" der.
 
-**Durum:** Parça ekleme, dolap, "Bugün ne giysem?", "Bunu alayım mı?" ve "Dolabımda ne eksik?" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi.
+**Durum:** Parça ekleme, dolap, "Bugün ne giysem?", "Bunu alayım mı?", "Dolabımda ne eksik?" ve "Unutulan parçalar" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi.
 
 ## Şu an ne yapıyor?
 
@@ -16,9 +16,10 @@ Hedeflenen iki soru:
 3. Dolapta aynı türde ve ortak renkte parça varsa "Bu, şu parça mı?" diye sorar. Evet dersen yeni parça açılmaz, fotoğraf ona eklenir.
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
 5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin. Yıkamadaki parçayı "kirliye at" diye işaretlersen kombinde önerilmez; yıkananların işaretini tek tek ya da hepsini birden kaldırırsın.
-6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. Kombini, kendi fotoğraflarından kesilen parçalar tek figüre giydirilmiş olarak görürsün. "Bunu giyiyorum" dersen giyme sayısı artar.
+6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. Kombini, kendi fotoğraflarından kesilen parçalar tek figüre giydirilmiş olarak görürsün. "Bunu giyiyorum" dersen giyme sayısı artar. Parçanın kendi ekranında ya da "Unutulan parçalar"da "Bununla kombin öner" dersen kombinde o parça mutlaka olur.
 7. "Bunu alayım mı?" ekranında ürünün görselini ya da kabinde çektiğin fotoğrafı verirsin. Gemini ürünü tanır, kod dolabınla karşılaştırıp "al" ya da "bekle" der ve nedenini yazar. Sorulan ürün, sen eklemeden dolaba girmez.
 8. "Dolabımda ne eksik?" ekranı, dolaba hangi tek parça girerse en çok işe yarayacağını söyler. Eksik yoksa "bir şey alma" der.
+9. "Unutulan parçalar" ekranı, bugünün havasında giyebileceğin ama en az 30 gündür giydiğini kaydetmediğin parçaları hatırlatır. Yalnızca parçanın giyilebileceği mevsimin günleri sayılır; mont, yazın giyilmedi diye unutulmuş sayılmaz. Geçmiş günlerin gerçek havası saklanmadığı için burada aya bakılır.
 
 "Al" ya da "bekle" kararını yapay zekâ değil, kurallar verir:
 
