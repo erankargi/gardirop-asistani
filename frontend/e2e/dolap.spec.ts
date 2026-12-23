@@ -220,6 +220,7 @@ test('bugün ne giysem: öner, başka öner, giy, geri al', async ({ page }) => 
   await page.getByRole('button', { name: 'gri', exact: true }).click()
   await page.getByRole('button', { name: 'lacivert', exact: true }).click()
   await page.getByRole('button', { name: 'Kaydet' }).click()
+  await expect(page.getByRole('button', { name: 'Düzelt' })).toBeVisible() // kayıt bitmeden geçilirse eski renk gelir
   await gemini(page, { gorsel_yok: true })
   await page.goto('/#/bugun')
   await expect(kombin.getByRole('img', { name: 'Çizim: siyah ceket, gri uzun kollu, mavi pantolon, siyah ayakkabı', exact: true })).toBeVisible()
@@ -424,6 +425,7 @@ test('kirlide: işaretlenen parça önerilmez, yıkanınca döner', async ({ pag
   await page.getByRole('link', { name: 'Dolabıma dön' }).click()
   await page.getByRole('link', { name: 'siyah pantolon' }).click()
   await page.getByRole('button', { name: 'Kirliye at' }).click()
+  await expect(page.getByRole('button', { name: 'Yıkandı' })).toBeVisible()
   await page.getByRole('link', { name: 'Dolabıma dön' }).click()
   await page.getByRole('link', { name: 'siyah mont' }).click()
   await page.getByRole('button', { name: 'Kirliye at' }).click()
@@ -450,6 +452,7 @@ test('kirlide: işaretlenen parça önerilmez, yıkanınca döner', async ({ pag
   await page.getByRole('link', { name: 'Dolabıma dön' }).click()
   await tisort.click()
   await page.getByRole('button', { name: 'Kirliye at' }).click()
+  await expect(page.getByRole('button', { name: 'Yıkandı' })).toBeVisible()
   await page.getByRole('link', { name: 'Dolabıma dön' }).click()
   await page.getByRole('link', { name: 'Bugün ne giysem?' }).click()
   await kart.getByRole('button', { name: 'Geri al' }).click()
