@@ -18,6 +18,7 @@ from app.hava import Hava, HavaHatasi, havaci
 from app.kesim import kesici
 from app.kiyafet import Ozellikler
 from app.main import app
+from app.veritabani import havuz
 
 
 class Ayar(BaseModel):
@@ -34,6 +35,13 @@ durum = Ayar()
 def ayarla(yeni: Ayar) -> None:
     global durum
     durum = yeni
+
+
+@app.post("/api/test/eskit")
+def eskit() -> None:
+    """Bütün parçalar 400 gün önce eklenmiş gibi olur."""
+    with havuz.connection() as b:
+        b.execute("UPDATE parca SET olusturuldu = now() - interval '400 days'")
 
 
 def sahte(_: bytes) -> list[Ozellikler]:

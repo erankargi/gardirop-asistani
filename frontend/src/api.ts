@@ -28,6 +28,8 @@ export interface Onaylanan extends Ozellikler {
   mevcut_parca_id: number | null
 }
 
+export type Unutulan = Benzer & { son_giyme: string | null }
+
 export type HavaSinifi = 'sıcak' | 'ılık' | 'soğuk'
 export interface Hava {
   sehir: string
@@ -142,11 +144,14 @@ export const api = {
   vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
   alayim: (o: Ozellikler) => istek<Cevap>('POST', '/alayim', yalnizOzellikler(o)),
   eksik: () => istek<Eksik>('GET', '/eksik'),
+  yerler: (parca: number, hava?: HavaSinifi) =>
+    istek<{ yerler: string[]; neden: string | null }>('GET', `/kombinler/yerler/${parca}${hava ? `?hava=${encodeURIComponent(hava)}` : ''}`),
+  unutulan: () => istek<Unutulan[]>('GET', '/unutulan'),
   hava: () => istek<Hava>('GET', '/hava'),
-  bugunku: () => istek<Kombin[]>('GET', '/kombinler/bugun'),
-  /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin. */
-  kombin: (yer: string, hava?: HavaSinifi, istemedigi?: number) =>
-    istek<Kombin>('POST', '/kombinler', { yer, hava, istemedigi }),
+  bugunku: (parca?: number) => istek<Kombin[]>('GET', `/kombinler/bugun${parca ? `?parca=${parca}` : ''}`),
+  /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin; `parca`: mutlaka olacak parça. */
+  kombin: (yer: string, hava?: HavaSinifi, istemedigi?: number, parca?: number) =>
+    istek<Kombin>('POST', '/kombinler', { yer, hava, istemedigi, parca }),
   gorsel: (id: number, parcalar: Kombin['parcalar'], yeniden = false) => {
     // Ekran aynı anda iki kez açılırsa tek istek gider; Gemini'nin ücretsiz sınırı boşa harcanmaz.
     // Parça bu arada düzeltildiyse süren istek eski görseli getirir, yenisi istenir.

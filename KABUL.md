@@ -65,3 +65,11 @@ Durum: 29-32 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte.
 30. Temiz parça kalmadıysa "yok" demiyor, kirlide olanları yazıyor. Kirli olduğu için seçemediği parça varsa onu da yazıyor.
 31. Önerilen kombinin bir parçasını giymeden kirliye atarsam o kombin artık gösterilmiyor. Giydiğim kombin duruyor.
 32. Yalnızca kendi parçamı işaretleyebiliyorum. Kirlideki parça "Bunu alayım mı?" ve "Dolabımda ne eksik?" ekranlarında dolabımda sayılıyor.
+
+# 2. adım, üçüncü parça: "Unutulan parçalar"
+
+Durum: 33-35 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumunun cevabı sahte.
+
+33. Mevsimi olduğu hâlde en az 30 gündür giydiğimi kaydetmediğim parçaları gösteriyor, en uzun süredir bekleyen başta. Bugünün havasına uymayan ve kirlide olan parça çıkmıyor. Yalnızca benim dolabıma bakıyor.
+34. "Bununla kombin öner" deyince o parça kombinde mutlaka oluyor. Yalnızca o parçayla kombin kurulabilecek yerleri soruyor; hiç yoksa nedenini baştan yazıyor. Başka kombin kalmadıysa Gemini'ye sormadan söylüyor.
+35. Parçayı giydiğimi kaydedince listeden çıkıyor.

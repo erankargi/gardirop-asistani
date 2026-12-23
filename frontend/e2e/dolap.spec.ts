@@ -455,3 +455,44 @@ test('kirlide: işaretlenen parça önerilmez, yıkanınca döner', async ({ pag
   await kart.getByRole('button', { name: 'Geri al' }).click()
   await expect(kart).toHaveCount(0)
 })
+
+test('unutulan parçalar: hatırlatır, onunla kombin kurar, giyince listeden çıkar', async ({ page }) => {
+  await hesapAc(page)
+  const p = (tur: string, renk: string) => ({ tur, renkler: [renk], mevsimler: ['yaz', 'bahar', 'kış'], tarzlar: ['günlük'] })
+  await gemini(page, { parcalar: [p('tişört', 'beyaz'), p('gömlek', 'mavi'), p('pantolon', 'siyah'), p('ayakkabı', 'siyah'), p('mont', 'siyah'), { ...p('şort', 'bej'), mevsimler: ['yaz'] }] })
+  await sec(page, 'Galeriden görsel', '07')
+  await page.getByRole('button', { name: 'Kırpmadan devam et' }).click()
+  await page.getByRole('button', { name: '6 parçayı dolaba ekle' }).click()
+
+  await page.getByRole('link', { name: /bej şort/ }).click() // hava soğuk: baştan söylenir, yer sorulmaz
+  await page.getByRole('link', { name: 'Bununla kombin öner' }).click()
+  await expect(page.getByRole('alert')).toContainText('bugünkü havaya uygun değil')
+  await expect(page.getByRole('button', { name: 'Kombin öner' })).toHaveCount(0)
+  await expect(page.getByText('0', { exact: true })).toHaveCount(0)
+  await page.screenshot({ path: 'node_modules/.tmp/unutulan-neden.png' })
+  await page.getByRole('button', { name: 'Geri dön' }).click()
+  await page.getByRole('link', { name: 'Dolabıma dön' }).click()
+
+  await page.getByRole('link', { name: 'Bugün ne giysem?' }).click()
+  await page.getByRole('link', { name: 'Unutulan parçalar' }).click()
+  await expect(page.getByText('Şu an unutulan parçan yok')).toBeVisible()
+
+  await page.request.post('/api/test/eskit')
+  await page.getByRole('link', { name: 'Dolabıma dön' }).click()
+  await page.getByRole('link', { name: 'Unutulmuş olabilecek 5 parça' }).click()
+  await page.screenshot({ path: 'node_modules/.tmp/unutulan.png' })
+  await page.getByRole('listitem').filter({ hasText: 'mavi gömlek' }).getByRole('link', { name: 'Bununla kombin öner' }).click()
+  await expect(page.getByText('mavi gömlek mutlaka olacak')).toBeVisible()
+  await page.getByRole('button', { name: 'okul' }).click()
+  await expect(page.getByRole('button', { name: 'iş görüşmesi' })).toHaveCount(0) // tarzı uymayan yer hiç sorulmaz
+  await page.getByRole('button', { name: 'Kombin öner' }).click()
+  const kart = page.getByRole('region', { name: 'Önerilen kombin' })
+  await expect(kart).toContainText('mavi gömlek')
+  await page.screenshot({ path: 'node_modules/.tmp/unutulan-kombin.png', fullPage: true })
+  await kart.getByRole('button', { name: 'Bunu giyiyorum' }).click()
+  await expect(kart.getByText('kaydedildi')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Geri dön' }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1) // yalnızca giymediği tişört kaldı
+  await expect(page.getByRole('listitem')).toContainText('beyaz tişört')
+})

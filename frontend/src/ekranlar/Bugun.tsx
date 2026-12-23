@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiHatasi, type Hava, type HavaSinifi, type Kombin } from '../api'
-import { YERLER } from '../kiyafet'
+import { api, ApiHatasi, fotografAdresi, type Hava, type HavaSinifi, type Kombin, type ParcaDetayi } from '../api'
+import { adi, YERLER } from '../kiyafet'
 import KombinGorseli from './KombinGorseli'
 import { Baslik, Secenekler } from './ortak'
 
@@ -11,7 +11,9 @@ const havaYaz = (h: Hava) => {
   return `${h.sehir}: hissedilen ${derece}, ${h.yagis >= 50 ? (h.kar ? 'kar' : 'yağmur') + ' bekleniyor' : 'yağış beklenmiyor'}.`
 }
 
-export default function Bugun() {
+/** `parcaId`: kombinde mutlaka olacak parça. */
+export default function Bugun({ parcaId }: { parcaId?: number }) {
+  const [parca, setParca] = useState<ParcaDetayi>()
   const [hava, setHava] = useState<Hava>()
   const [havaYok, setHavaYok] = useState(false)
   const [elle, setElle] = useState<HavaSinifi>() // yalnızca hava durumu alınamazsa
@@ -22,13 +24,16 @@ export default function Bugun() {
   const kart = useRef<HTMLElement>(null)
   const [yeni, setYeni] = useState<number>() // az önce önerilen kombin; ekran ona kayar
 
+  const [secenek, setSecenek] = useState<{ yerler: string[]; neden: string | null }>() // seçilen parçayla olabilecekler
+
   useEffect(() => {
     if (yeni) kart.current?.scrollIntoView({ block: 'start' })
   }, [yeni])
 
   useEffect(() => {
     api.hava().then(setHava, () => setHavaYok(true))
-    api.bugunku().then(
+    if (parcaId) api.parca(parcaId).then(setParca, (h: Error) => setHata(h.message))
+    api.bugunku(parcaId).then(
       (l) => {
         setKombinler(l)
         if (l.length) setYer(l[0].yer)
@@ -39,7 +44,18 @@ export default function Bugun() {
         setDurum('hazir')
       },
     )
-  }, [])
+  }, [parcaId])
+
+  const havaBelli = Boolean(havaYok ? elle : hava)
+  useEffect(() => {
+    if (!parcaId || !havaBelli) return
+    let guncel = true
+    api.yerler(parcaId, havaYok ? elle : undefined).then(
+      (s) => guncel && setSecenek(s),
+      (h: Error) => guncel && setHata(h.message),
+    )
+    return () => { guncel = false }
+  }, [parcaId, havaBelli, havaYok, elle])
 
   const degistir = (k: Kombin) => setKombinler((l) => [k, ...l.filter((x) => x.yer !== k.yer)])
 
@@ -47,7 +63,7 @@ export default function Bugun() {
     setDurum('dusunuyor')
     setHata('')
     try {
-      const k = await api.kombin(yer, havaYok ? elle : undefined, istemedigi)
+      const k = await api.kombin(yer, havaYok ? elle : undefined, istemedigi, parcaId)
       degistir(k)
       setYeni(k.id)
     } catch (h) {
@@ -63,7 +79,7 @@ export default function Bugun() {
     try {
       await (giyildi ? api.giydim(k.id) : api.giymedim(k.id))
       if (giyildi) degistir({ ...k, giyildi })
-      else setKombinler(await api.bugunku()) // bu arada parçası kirliye atılan kombin artık gösterilmez
+      else setKombinler(await api.bugunku(parcaId)) // bu arada parçası kirliye atılan kombin artık gösterilmez
     } catch (h) {
       setHata((h as Error).message)
       // Sayfa dünden açık kalmış: eski kombinler gider, bugün için yenisi istenir.
@@ -73,14 +89,20 @@ export default function Bugun() {
   }
 
   const bekliyor = durum !== 'hazir'
-  const hazir = Boolean(yer && (havaYok ? elle : hava))
+  const hazir = Boolean(yer && havaBelli && (!parcaId || secenek?.yerler.includes(yer)))
   const kombin = kombinler.find((k) => k.yer === yer && (!havaYok || !elle || k.hava === elle))
   const gosterilen = durum === 'dusunuyor' ? undefined : kombin
   const uyari = hata && <p role="alert">{hata}</p>
 
   return (
     <main>
-      <Baslik>Bugün ne giysem?</Baslik>
+      <Baslik geri={Boolean(parcaId)}>{parcaId ? 'Bununla ne giysem?' : 'Bugün ne giysem?'}</Baslik>
+      {parca && (
+        <p className="secili">
+          <img src={fotografAdresi(parca.fotograflar[0])} alt="" />
+          {secenek?.neden ? <span><b>{adi(parca)}</b></span> : <span>Kombinde <b>{adi(parca)}</b> mutlaka olacak.</span>}
+        </p>
+      )}
       {!havaYok && <p className="hava">{hava ? havaYaz(hava) : 'Hava durumuna bakılıyor…'}</p>}
       {havaYok && (
         <>
@@ -88,8 +110,9 @@ export default function Bugun() {
           <Secenekler ad="Hava nasıl?" secili={elle ? [elle] : []} degerler={HAVALAR} kapali={bekliyor} sec={(d) => setElle(d as HavaSinifi)} />
         </>
       )}
-      <Secenekler ad="Nereye gidiyorsun?" secili={[yer]} degerler={YERLER} kapali={bekliyor} sec={(d) => { setYer(d); setHata('') }} />
-      {!gosterilen && durum !== 'dusunuyor' && (
+      {secenek?.neden && <p role="alert">{secenek.neden}</p>}
+      {(!parcaId || Boolean(secenek?.yerler.length)) && <Secenekler ad="Nereye gidiyorsun?" secili={[yer]} degerler={secenek?.yerler ?? YERLER} kapali={bekliyor} sec={(d) => { setYer(d); setHata('') }} />}
+      {!gosterilen && durum !== 'dusunuyor' && !secenek?.neden && (
         <button className="ana oner" disabled={bekliyor || !hazir} onClick={() => oner()}>Kombin öner</button>
       )}
       {durum === 'dusunuyor' && <p role="status" className="taniyor">Asistan dolabına bakıyor…</p>}
@@ -119,6 +142,7 @@ export default function Bugun() {
           </div>
         </section>
       )}
+      {!parcaId && !bekliyor && <a className="yan" href="#/unutulan">Unutulan parçalar</a>}
     </main>
   )
 }

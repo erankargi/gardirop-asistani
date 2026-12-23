@@ -14,6 +14,7 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
   const [filtre, setFiltre] = useState(BOS)
   const [parcalar, setParcalar] = useState<Parca[]>()
   const [bekleyen, setBekleyen] = useState<{ id: number }[]>([])
+  const [unutulan, setUnutulan] = useState(0)
   const [hata, setHata] = useState('')
   const suzuluyor = Object.values(filtre).some(Boolean)
   const bos = parcalar?.length === 0 && !suzuluyor
@@ -30,6 +31,7 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
     return () => { gecerli = false }
   }, [filtre])
   useEffect(() => { api.bekleyen().then(setBekleyen, () => {}) }, [])
+  useEffect(() => { api.unutulan().then((l) => setUnutulan(l.length), () => {}) }, [])
 
   /** `id` verilmezse hepsi yıkandı. */
   async function yikandi(id?: number) {
@@ -57,6 +59,9 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
         <a className="uyari" href={`#/onay/${bekleyen[0].id}`}>
           {bekleyen.length} fotoğraf onayını bekliyor. <b>Devam et</b>
         </a>
+      )}
+      {unutulan > 0 && (
+        <a className="yan" href="#/unutulan">Unutulmuş olabilecek {unutulan} parça</a>
       )}
       <div className="filtre">
         {FILTRELER.map((f) => (

@@ -154,3 +154,14 @@ dd { margin: 0; }
 .yatay a { display: grid; gap: 2px; font-size: 14px; line-height: 1.25; font-weight: 600; text-decoration: none; }
 .yatay img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: #dfe5e2; margin-bottom: 4px; }
 .yatay .kesik { object-fit: contain; padding: 8px; background: var(--kart); }
+
+.unutulan { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.unutulan li { display: grid; grid-template-columns: 104px 1fr; gap: 14px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 12px; }
+.unutulan img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: #dfe5e2; }
+.unutulan .kesik { object-fit: contain; background: none; }
+.unutulan div { display: grid; align-content: center; gap: 4px; }
+.unutulan .ikinci { margin-top: 8px; padding: 0 10px; }
+.secili { display: flex; align-items: center; gap: 12px; }
+.secili img { width: 56px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; }
+.yan { display: block; margin: 18px 0; text-align: center; color: var(--soluk); }
+.hepsi { width: 100%; margin-top: 14px; }
