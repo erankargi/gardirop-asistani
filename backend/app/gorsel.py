@@ -87,7 +87,10 @@ def _kes(fotograf_id: int, kullanici_id: int, yer_bul: YerBulucu, kes: Kesici) -
                     continue  # bu sırada parça düzeltildi: yeni türü ve rengiyle yeniden kesilir
                 for no in simdi:
                     if no in kesimler:
-                        kesimler[no].save(_kesim_yolu(foto["dosya"], no), "WEBP", quality=90)
+                        # Başka istek yarım dosya okumasın: önce yan ada yazılır, sonra yerine konur.
+                        gecici = _kesim_yolu(foto["dosya"], no).with_suffix(".yeni")
+                        kesimler[no].save(gecici, "WEBP", quality=90)
+                        gecici.replace(_kesim_yolu(foto["dosya"], no))
                     else:
                         kesimi_sil(foto["dosya"], no)
                 b.execute(

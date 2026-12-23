@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, NamedTuple, get_args
 
 import httpx
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, RootModel, ValidationError
 
 from . import ayar
 from .kiyafet import Mevsim, Ozellikler, Renk, Tarz, Tur
@@ -168,9 +168,8 @@ class KombinCevabi(BaseModel):
     neden: str = Field(min_length=1, max_length=400)
 
 
-def kombin_kur(metin: str, numaralar: list[int]) -> KombinCevabi:
-    """`numaralar` dışındaki parçayı şema baştan engeller; kurallara uyup uymadığına kombin.py bakar."""
-    sema = {
+def _kombin_semasi(numaralar: list[int]) -> dict[str, Any]:
+    return {
         "type": "object",
         "required": ["parcalar", "neden"],
         "properties": {
@@ -183,7 +182,31 @@ def kombin_kur(metin: str, numaralar: list[int]) -> KombinCevabi:
             "neden": {"type": "string"},
         },
     }
-    return _iste([{"type": "text", "text": metin}], sema, KombinCevabi, KOMBIN)
+
+
+def kombin_kur(metin: str, numaralar: list[int]) -> KombinCevabi:
+    """`numaralar` dışındaki parçayı şema baştan engeller; kurallara uyup uymadığına kombin.py bakar."""
+    return _iste([{"type": "text", "text": metin}], _kombin_semasi(numaralar), KombinCevabi, KOMBIN)
+
+
+class HaftaCevabi(RootModel[dict[str, Any]]):
+    pass
+
+
+def hafta_kur(metin: str, gunler: dict[str, list[int]]) -> dict[str, KombinCevabi]:
+    """Bütün günleri tek istekle sorar; her günün kendi parça listesi vardır. Bozuk gelen gün atlanır."""
+    sema = {
+        "type": "object",
+        "required": list(gunler),
+        "properties": {ad: _kombin_semasi(numaralar) for ad, numaralar in gunler.items()},
+    }
+    cevap = {}
+    for ad, gun in _iste([{"type": "text", "text": metin}], sema, HaftaCevabi, KOMBIN).root.items():
+        try:
+            cevap[ad] = KombinCevabi.model_validate(gun)
+        except ValidationError:
+            continue
+    return cevap
 
 
 class Yer(BaseModel):
@@ -270,6 +293,14 @@ Kombinci = Callable[[str, list[int]], KombinCevabi]
 def kombinci() -> Kombinci:
     """Testlerde sahtesiyle değiştirilir."""
     return kombin_kur
+
+
+HaftaKombinci = Callable[[str, dict[str, list[int]]], dict[str, KombinCevabi]]
+
+
+def hafta_kombinci() -> HaftaKombinci:
+    """Testlerde sahtesiyle değiştirilir."""
+    return hafta_kur
 
 
 YerBulucu = Callable[[bytes, dict[int, str]], Yerler]

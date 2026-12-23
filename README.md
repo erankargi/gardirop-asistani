@@ -7,7 +7,7 @@ Hedeflenen iki soru:
 - **Bugün ne giysem?** Havaya ve gidilecek yere göre dolaptaki parçalardan kombin önerir.
 - **Bunu alayım mı?** Dolapta benzeri var mı bakar, "al" ya da "bekle" der.
 
-**Durum:** Parça ekleme, dolap, "Bugün ne giysem?", "Bunu alayım mı?", "Dolabımda ne eksik?" ve "Unutulan parçalar" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi.
+**Durum:** Parça ekleme, dolap, "Bugün ne giysem?", "Bunu alayım mı?", "Dolabımda ne eksik?", "Unutulan parçalar" ve "Haftalık plan" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi.
 
 ## Şu an ne yapıyor?
 
@@ -20,6 +20,7 @@ Hedeflenen iki soru:
 7. "Bunu alayım mı?" ekranında ürünün görselini ya da kabinde çektiğin fotoğrafı verirsin. Gemini ürünü tanır, kod dolabınla karşılaştırıp "al" ya da "bekle" der ve nedenini yazar. Sorulan ürün, sen eklemeden dolaba girmez.
 8. "Dolabımda ne eksik?" ekranı, dolaba hangi tek parça girerse en çok işe yarayacağını söyler. Eksik yoksa "bir şey alma" der.
 9. "Unutulan parçalar" ekranı, bugünün havasında giyebileceğin ama en az 30 gündür giydiğini kaydetmediğin parçaları hatırlatır. Yalnızca parçanın giyilebileceği mevsimin günleri sayılır; mont, yazın giyilmedi diye unutulmuş sayılmaz. Geçmiş günlerin gerçek havası saklanmadığı için burada aya bakılır.
+10. "Haftalık plan" ekranında önümüzdeki 5 gün için gideceğin yerleri seçersin; o günlerin hava tahminine göre kombinler Gemini'ye tek istekle kurdurulur. Kod her günü kurallara göre denetler; kurala uymayan ya da kaçınılabilecek tekrar olan günleri bir kez daha sorar. Tekrar yine kalırsa bunu ekranda yazar. Bu özellik gerçek Gemini'yle henüz denenmedi. Günü gelen kombin "Bugün ne giysem?"de çıkar.
 
 "Al" ya da "bekle" kararını yapay zekâ değil, kurallar verir:
 

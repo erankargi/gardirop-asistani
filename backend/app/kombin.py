@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
-from typing import Annotated, Any, Literal, get_args
+from typing import Annotated, Any, Literal, NamedTuple, get_args
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -33,11 +33,12 @@ ROL = {
     "pantolon": "alt", "eşofman": "alt", "şort": "alt", "etek": "alt", "elbise": "elbise",
     "ceket": "katman", "yelek": "katman", "mont": "katman", "ayakkabı": "ayakkabı", "şapka": "şapka",
 }  # fmt: skip
-SORU = (
-    "Sen bir kombin asistanısın. Yalnızca listedeki parçalardan tek bir kombin kur. Bir ayakkabı ve ya bir "
-    "üst ile bir alt ya da tek bir elbise seç. Katman ve şapka isteğe bağlı, en fazla birer tane. Renkler, "
-    "tarz ve hava birbirine uyumlu olsun. Nedenini Türkçe, tek kısa cümleyle yaz; parça numarası yazma."
+KURALLAR = (
+    "Bir ayakkabı ve ya bir üst ile bir alt ya da tek bir elbise seç. Katman ve şapka isteğe bağlı, en fazla "
+    "birer tane. Renkler, tarz ve hava birbirine uyumlu olsun. Nedenini Türkçe, tek kısa cümleyle yaz; parça "
+    "numarası yazma."
 )
+SORU = f"Sen bir kombin asistanısın. Yalnızca listedeki parçalardan tek bir kombin kur. {KURALLAR}"
 ROL_ADI = {"katman": "ceket ya da mont"}
 SIRA = ("şapka", "katman", "üst", "elbise", "alt", "ayakkabı")  # ekranda yukarıdan aşağı
 
@@ -112,7 +113,7 @@ def _yanina_bulunan(parcalar: list[dict[str, Any]], secili: dict[str, Any], hava
     return [y for y in yerleri(secili, hava) if not ele(temiz, hava, y)[2]]
 
 
-def _baska_kombin_var(
+def baska_kombin_var(
     uygun: list[dict[str, Any]], hava: Sinif, yasak: list[set[int]], zorunlu: int | None
 ) -> bool:
     """Bugün önerilmemiş kombin kaldı mı? Kalmadıysa asistana boşuna sorulmaz."""
@@ -147,7 +148,7 @@ def kontrol(
     return hata
 
 
-def _hava_yaz(h: Hava | None, sinif: Sinif) -> str:
+def hava_yaz(h: Hava | None, sinif: Sinif) -> str:
     if not h:
         return sinif
     yagis = "kar bekleniyor" if h.kar else "yağmur bekleniyor" if h.yagis >= 50 else "yağış beklenmiyor"
@@ -184,6 +185,10 @@ def oner(
         return yeniden_dene(lambda: dene(metin + ek), kaydet)
 
 
+def satir_yaz(p: dict[str, Any]) -> str:
+    return f"{p['id']} | {p['rol']} | {' ve '.join(p['renkler'])} {p['tur']} | {', '.join(p['tarzlar'])}"
+
+
 def soru_yaz(
     uygun: list[dict[str, Any]],
     hava: Sinif,
@@ -197,11 +202,8 @@ def soru_yaz(
         metin += f" {zorunlu} numaralı parça mutlaka olsun, öbürlerini ona göre seç."
     if hava == "soğuk" and any(p["rol"] == "katman" for p in uygun):
         metin += " Hava soğuk, katman zorunlu."
-    metin += f"\n\nHava: {_hava_yaz(h, hava)}\nGidilecek yer: {yer}\n\nnumara | görevi | parça | tarzı\n"
-    metin += "\n".join(
-        f"{p['id']} | {p['rol']} | {' ve '.join(p['renkler'])} {p['tur']} | {', '.join(p['tarzlar'])}"
-        for p in uygun
-    )
+    metin += f"\n\nHava: {hava_yaz(h, hava)}\nGidilecek yer: {yer}\n\nnumara | görevi | parça | tarzı\n"
+    metin += "\n".join(map(satir_yaz, uygun))
     if son:
         metin += "\n\nSon kombinler, bunlardan farklı bir şey kur:\n"
         metin += "\n".join(", ".join(map(str, sorted(k))) for k in son)
@@ -231,7 +233,7 @@ def notlari_yaz(
     return notlar
 
 
-def _adlari(parcalar: list[dict[str, Any]]) -> str:
+def adlari(parcalar: list[dict[str, Any]]) -> str:
     adlar = [f"{' ve '.join(p['renkler'])} {p['tur']}" for p in parcalar]
     return ", ".join([*adlar[:3], f"{len(adlar) - 3} parça daha"] if len(adlar) > 4 else adlar)
 
@@ -248,16 +250,100 @@ def _temiz_kalmadi(eksik: list[str], kirliyle: list[dict[str, Any]]) -> str:
     if govde and govde != ["elbise"]:  # temiz bir elbise de aynı işi görürdü
         kirliler += [p for p in kirliyle if p["kirli"] and p["rol"] == "elbise"]
     return (
-        f"temiz {birlestir([*govde, *bakilan])} kalmadı. Kirlide olanlar: {_adlari(kirliler)}. "
+        f"temiz {birlestir([*govde, *bakilan])} kalmadı. Kirlide olanlar: {adlari(kirliler)}. "
         'Yıkandıysa Dolabım\'da parçaya dokunup "Yıkandı" de.'
     )
+
+
+class Aday(NamedTuple):
+    uygun: list[dict[str, Any]]
+    yakin: dict[str, str]
+    kirliyle: list[dict[str, Any]]  # kirlidekiler de temiz olsaydı seçilebilecekler
+    kirliyle_yakin: dict[str, str]
+
+
+def adaylari_bul(parcalar: list[dict[str, Any]], hava: Sinif, yer: Yer) -> Aday:
+    """Kombine girebilecek parçalar; kombin kurulamıyorsa nedenini söyleyen 409."""
+    uygun, yakin, eksik = ele([p for p in parcalar if not p["kirli"]], hava, yer)
+    # Kirliler de sayılsaydı ne olurdu? Uyarıda "yok" ile "kirlide" karışmasın diye bakılır.
+    kirliyle, kirliyle_yakin, hic_yok = ele([{**p, "dun": False} for p in parcalar], hava, yer)
+    kirlide_kalan = [r for r in eksik if r not in hic_yok]
+    if hic_yok:
+        ek = (
+            f"Ayrıca {_temiz_kalmadi(kirlide_kalan, kirliyle)}"
+            if kirlide_kalan
+            else "Ekleyince kombin kurabilirim."
+        )
+        raise HTTPException(409, f"Dolabında bu hava ve yer için uygun {birlestir(hic_yok)} yok. {ek}")
+    if kirlide_kalan:
+        raise HTTPException(409, f"Bu hava ve yer için {_temiz_kalmadi(kirlide_kalan, kirliyle)}")
+    return Aday(uygun, yakin, kirliyle, kirliyle_yakin)
+
+
+def notlari_topla(
+    a: Aday, secilen: list[int], hava: Sinif, yer: Yer, kullanicinin: str | None = None
+) -> list[str]:
+    """`kullanicinin`: parçasını kullanıcının seçtiği görev; ona "başka tarzdan seçtim" denmez."""
+    temiz_tarz = {p["rol"]: a.yakin.get(p["rol"]) for p in a.uygun}
+    kirliden = {
+        p["rol"] for p in a.kirliyle if temiz_tarz.get(p["rol"], "yok") != a.kirliyle_yakin.get(p["rol"])
+    }
+    roller = {p["rol"] for p in a.uygun if p["id"] in secilen}
+    yakin = {r: t for r, t in a.yakin.items() if r != kullanicinin}
+    notlar = notlari_yaz(roller, yakin, hava, yer, kirliden)
+    onemli = {"üst", "alt", "ayakkabı"} | (roller & {"elbise"}) | ({"katman"} if hava == "soğuk" else set())
+    if secilemeyen := [p for p in a.kirliyle if p["kirli"] and p["rol"] in kirliden & onemli]:
+        notlar.append(f"Kirlide olduğu için seçemedim: {adlari(secilemeyen)}.")
+    return notlar
+
+
+def istek_yazici(kullanici_id: int) -> Callable[[float, str | None], None]:
+    """Gemini'ye giden her kombin isteğini kaydeder."""
+
+    def kaydet(sure: float, hata: str | None) -> None:
+        with havuz.connection() as b:
+            b.execute(
+                """INSERT INTO model_istegi (kullanici_id, model, sure_ms, hata, amac)
+                   VALUES (%s, %s, %s, %s, 'kombin')""",
+                (kullanici_id, ayar.GEMINI_MODELI, round(sure * 1000), hata),
+            )
+
+    return kaydet
+
+
+def kombin_yaz(
+    b: Baglanti,
+    kullanici_id: int,
+    gun: date,
+    yer: Yer,
+    hava: Sinif,
+    derece: int | None,
+    cevap: KombinCevabi,
+    notlar: list[str],
+) -> int:
+    yeni = tek(
+        b,
+        """INSERT INTO kombin (kullanici_id, gun, yer, hava, derece, neden, notlar, parca_sayisi)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+        (kullanici_id, gun, yer, hava, derece, cevap.neden, notlar, len(cevap.parcalar)),
+    )
+    assert yeni  # noqa: S101
+    eklenen = b.execute(
+        """INSERT INTO kombin_parca
+           SELECT %s, id FROM parca WHERE id = ANY (%s) AND kullanici_id = %s AND NOT kirli
+           FOR KEY SHARE""",
+        (yeni["id"], cevap.parcalar, kullanici_id),
+    )
+    if eklenen.rowcount != len(cevap.parcalar):  # asistan düşünürken parça silinmiş ya da kirliye atılmış
+        raise HTTPException(409, "Dolabın bu sırada değişti. Tekrar dene.")
+    return int(yeni["id"])
 
 
 def bugun() -> date:
     return datetime.now(SAAT_DILIMI).date()
 
 
-def _oku(b: Baglanti, kombin_id: int) -> dict[str, Any]:
+def oku(b: Baglanti, kombin_id: int) -> dict[str, Any]:
     k = tek(
         b,
         """SELECT id, yer, hava, derece, neden, notlar, durum IS NOT DISTINCT FROM 'giyildi' AS giyildi
@@ -281,7 +367,7 @@ def _oku(b: Baglanti, kombin_id: int) -> dict[str, Any]:
 def bugunku(kullanici_id: Kullanici, b: Db, parca: int | None = None) -> list[dict[str, Any]]:
     """Bugün her yer için son kombin; giyilen varsa o. Sayfa yeniden açılınca kaybolmaz. En yenisi başta.
 
-    Önerildikten sonra parçası kirliye atılan, giyilmemiş kombin gösterilmez.
+    Önerildikten sonra parçası silinen ya da kirliye atılan, giyilmemiş kombin gösterilmez.
     `parca` verilirse yalnızca o parçanın olduğu kombinlere bakılır.
     """
     satirlar = b.execute(
@@ -289,13 +375,14 @@ def bugunku(kullanici_id: Kullanici, b: Db, parca: int | None = None) -> list[di
            WHERE kullanici_id = %s AND gun = %s AND durum IS DISTINCT FROM 'istemedi'
              AND EXISTS (SELECT FROM kombin_parca
                          WHERE kombin_id = kombin.id AND parca_id = coalesce(%s, parca_id))
-             AND (durum = 'giyildi' OR NOT EXISTS (
-                 SELECT FROM kombin_parca kp JOIN parca p ON p.id = kp.parca_id
-                 WHERE kp.kombin_id = kombin.id AND p.kirli))
+             AND (durum = 'giyildi' OR (
+                 SELECT NOT bool_or(p.kirli) AND count(*) = coalesce(kombin.parca_sayisi, count(*))
+                 FROM kombin_parca kp JOIN parca p ON p.id = kp.parca_id
+                 WHERE kp.kombin_id = kombin.id))
            ORDER BY yer, (durum IS NOT DISTINCT FROM 'giyildi') DESC, id DESC""",
         (kullanici_id, bugun(), parca),
     ).fetchall()
-    return [_oku(b, k) for k in sorted((s["id"] for s in satirlar), reverse=True)]
+    return [oku(b, k) for k in sorted((s["id"] for s in satirlar), reverse=True)]
 
 
 HAVAYA_UYMAZ = "Bu parça bugünkü havaya uygun değil."
@@ -386,19 +473,8 @@ def kombin_oner(
             ek = f" Şunları seçebilirsin: {', '.join(olur)}." if olur else ""
             raise HTTPException(409, f"Bu parçanın tarzı {istek.yer} için uygun değil.{ek}")
         parcalar = _yalniz_onunla(parcalar, secili)
-    uygun, yakin, eksik = ele([p for p in parcalar if not p["kirli"]], hava, istek.yer)
-    # Kirliler de sayılsaydı ne olurdu? Uyarıda "yok" ile "kirlide" karışmasın diye bakılır.
-    kirliyle, kirliyle_yakin, hic_yok = ele([{**p, "dun": False} for p in parcalar], hava, istek.yer)
-    kirlide_kalan = [r for r in eksik if r not in hic_yok]
-    if hic_yok:
-        ek = (
-            f"Ayrıca {_temiz_kalmadi(kirlide_kalan, kirliyle)}"
-            if kirlide_kalan
-            else "Ekleyince kombin kurabilirim."
-        )
-        raise HTTPException(409, f"Dolabında bu hava ve yer için uygun {birlestir(hic_yok)} yok. {ek}")
-    if kirlide_kalan:
-        raise HTTPException(409, f"Bu hava ve yer için {_temiz_kalmadi(kirlide_kalan, kirliyle)}")
+    aday = adaylari_bul(parcalar, hava, istek.yer)
+    uygun = aday.uygun
     numaralar = {p["id"] for p in uygun}
     son = [set(k["parcalar"]) for k in oncekiler if set(k["parcalar"]) <= numaralar][:10]
     ayni = (gun, istek.yer, hava)
@@ -409,16 +485,8 @@ def kombin_oner(
         if secili
         else "Bu hava ve yer için bugün başka bir kombin çıkmadı."
     )
-    if not _baska_kombin_var(uygun, hava, yasak, istek.parca):
+    if not baska_kombin_var(uygun, hava, yasak, istek.parca):
         raise HTTPException(409, baska_yok)
-
-    def kaydet(sure: float, hata: str | None) -> None:
-        with havuz.connection() as b:
-            b.execute(
-                """INSERT INTO model_istegi (kullanici_id, model, sure_ms, hata, amac)
-                   VALUES (%s, %s, %s, %s, 'kombin')""",
-                (kullanici_id, ayar.GEMINI_MODELI, round(sure * 1000), hata),
-            )
 
     try:
         cevap = oner(
@@ -427,7 +495,7 @@ def kombin_oner(
             hava,
             yasak,
             kur,
-            kaydet,
+            istek_yazici(kullanici_id),
             istek.parca,
         )
     except TekrarHatasi:
@@ -435,37 +503,15 @@ def kombin_oner(
     except AsistanHatasi as a:
         raise HTTPException(503, str(a)) from None
 
-    temiz_tarz = {p["rol"]: yakin.get(p["rol"]) for p in uygun}
-    kirliden = {p["rol"] for p in kirliyle if temiz_tarz.get(p["rol"], "yok") != kirliyle_yakin.get(p["rol"])}
-    roller = {p["rol"] for p in uygun if p["id"] in cevap.parcalar}
-    if secili:  # onu kullanıcı seçti, "başka tarzdan seçtim" denmez
-        yakin = {r: t for r, t in yakin.items() if r != ROL[secili["tur"]]}
-    notlar = notlari_yaz(roller, yakin, hava, istek.yer, kirliden)
-    onemli = {"üst", "alt", "ayakkabı"} | (roller & {"elbise"}) | ({"katman"} if hava == "soğuk" else set())
-    if secilemeyen := [p for p in kirliyle if p["kirli"] and p["rol"] in kirliden & onemli]:
-        notlar.append(f"Kirlide olduğu için seçemedim: {_adlari(secilemeyen)}.")
+    notlar = notlari_topla(aday, cevap.parcalar, hava, istek.yer, ROL[secili["tur"]] if secili else None)
     with havuz.connection() as b:
-        yeni = tek(
-            b,
-            """INSERT INTO kombin (kullanici_id, gun, yer, hava, derece, neden, notlar)
-               VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-            (kullanici_id, gun, istek.yer, hava, h.derece if h else None, cevap.neden, notlar),
-        )
-        assert yeni  # noqa: S101
-        eklenen = b.execute(
-            """INSERT INTO kombin_parca
-               SELECT %s, id FROM parca WHERE id = ANY (%s) AND kullanici_id = %s AND NOT kirli
-               FOR KEY SHARE""",
-            (yeni["id"], cevap.parcalar, kullanici_id),
-        )
-        if eklenen.rowcount != len(cevap.parcalar):  # asistan düşünürken parça silinmiş ya da kirliye atılmış
-            raise HTTPException(409, "Dolabın bu sırada değişti. Tekrar dene.")
+        yeni = kombin_yaz(b, kullanici_id, gun, istek.yer, hava, h.derece if h else None, cevap, notlar)
         if istek.istemedigi is not None:
             b.execute(
                 "UPDATE kombin SET durum = 'istemedi' WHERE id = %s AND kullanici_id = %s AND durum IS NULL",
                 (istek.istemedigi, kullanici_id),
             )
-        return _oku(b, yeni["id"])
+        return oku(b, yeni)
 
 
 def _kilitle(b: Baglanti, kombin_id: int, kullanici_id: int) -> dict[str, Any]:

@@ -73,3 +73,13 @@ Durum: 33-35 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumu
 33. Mevsimi olduğu hâlde en az 30 gündür giydiğimi kaydetmediğim parçaları gösteriyor, en uzun süredir bekleyen başta. Bugünün havasına uymayan ve kirlide olan parça çıkmıyor. Yalnızca benim dolabıma bakıyor.
 34. "Bununla kombin öner" deyince o parça kombinde mutlaka oluyor. Yalnızca o parçayla kombin kurulabilecek yerleri soruyor; hiç yoksa nedenini baştan yazıyor. Başka kombin kalmadıysa Gemini'ye sormadan söylüyor.
 35. Parçayı giydiğimi kaydedince listeden çıkıyor.
+
+# 2. adım, dördüncü parça: "Haftalık plan"
+
+Durum: 36-40 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumunun cevabı sahte. Gerçek Gemini'yle henüz denenmedi.
+
+36. Yarından başlayarak 5 günden istediklerime yer seçiyorum. Hepsi Gemini'ye tek istekle soruluyor, her günün kendi hava tahminine bakılıyor. Sayfa kapanınca plan kaybolmuyor ve yalnızca ben görüyorum.
+37. Kurala uymayan gün bir kez daha soruluyor. Üst, alt ya da elbise art arda iki gün, aynı kombin iki ayrı gün geliyorsa ve dolapta başkası varsa o gün de yeniden soruluyor. Tekrar yine kalırsa o günün altında yazıyor. Bugün giydiğim ya da bugün için önerilen, yarının planında hesaba katılıyor.
+38. Bir günün kombini kurulamazsa nedeni o günün altında yazıyor, öbür günler kaydediliyor. Gemini çalışmazsa eski plan duruyor.
+39. Yalnızca değiştirdiğim gün yeniden soruluyor. Plandan sonra parça kirliye atılır, silinir ya da tahmin değişirse o günün altında yazıyor.
+40. Günü gelen kombin "Bugün ne giysem?"de kendiliğinden çıkıyor; parçası silinmiş ya da kirlideyse çıkmıyor. Plandan çıkardığım kombin o gün yeniden önerilebiliyor.

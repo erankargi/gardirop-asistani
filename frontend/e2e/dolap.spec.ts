@@ -496,3 +496,48 @@ test('unutulan parçalar: hatırlatır, onunla kombin kurar, giyince listeden ç
   await expect(page.getByRole('listitem')).toHaveCount(1) // yalnızca giymediği tişört kaldı
   await expect(page.getByRole('listitem')).toContainText('beyaz tişört')
 })
+
+test('haftalık plan: günleri seçer, hazırlar, tek günü değiştirir, kaldırır; asistan yoğunken plan durur', async ({ page }) => {
+  await hesapAc(page)
+  const p = (tur: string, renk: string) => ({ tur, renkler: [renk], mevsimler: ['yaz', 'bahar', 'kış'], tarzlar: ['günlük'] })
+  const parcalar = [p('tişört', 'beyaz'), p('gömlek', 'mavi'), p('pantolon', 'siyah'), p('pantolon', 'bej'), p('ayakkabı', 'siyah'), p('mont', 'siyah')]
+  await gemini(page, { parcalar })
+  await sec(page, 'Galeriden görsel', '07')
+  await page.getByRole('button', { name: 'Kırpmadan devam et' }).click()
+  await page.getByRole('button', { name: '6 parçayı dolaba ekle' }).click()
+
+  await page.getByRole('link', { name: 'Bugün ne giysem?' }).click()
+  await page.getByRole('link', { name: 'Haftalık plan' }).click()
+  const gun = page.locator('.gun')
+  await expect(gun).toHaveCount(5)
+  for (let i = 0; i < 5; i++) await gun.nth(i).getByRole('combobox').selectOption(i === 2 ? 'iş görüşmesi' : i === 4 ? '' : 'okul')
+  await page.screenshot({ path: 'node_modules/.tmp/hafta-bos.png' })
+  await page.getByRole('button', { name: 'Haftayı hazırla' }).click()
+  await expect(gun.nth(0)).toContainText('beyaz tişört')
+  await expect(gun.nth(1)).toContainText('mavi gömlek')
+  await expect(gun.nth(2).getByRole('alert')).toContainText('uygun') // iş tarzında parça yok
+  await expect(gun.nth(4).locator('.dizi')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Kurulamayan günü tekrar dene' })).toBeVisible()
+  await page.screenshot({ path: 'node_modules/.tmp/hafta.png', fullPage: true })
+
+  await page.reload() // plan kaybolmaz
+  await expect(gun.nth(1)).toContainText('mavi gömlek')
+  await expect(gun.nth(1).getByRole('combobox')).toHaveValue('okul')
+  await expect(page.getByRole('button', { name: /uygula|hazırla/ })).toHaveCount(0)
+  await gun.nth(0).getByRole('button', { name: 'Üstümde göster' }).click()
+  await expect(gun.nth(0).locator('.figur')).toBeVisible()
+  await gun.nth(0).getByRole('button', { name: 'Başka öner' }).click()
+  await expect(gun.nth(0)).toContainText('bej pantolon')
+
+  await gun.nth(1).getByRole('combobox').selectOption('')
+  await page.getByRole('button', { name: 'Değişiklikleri uygula' }).click()
+  await expect(gun.nth(1).locator('.dizi')).toHaveCount(0)
+  await expect(gun.nth(0).locator('.dizi')).toHaveCount(1)
+
+  await gemini(page, { yogun: true })
+  await gun.nth(3).getByRole('combobox').selectOption('yürüyüş')
+  await page.getByRole('button', { name: 'Değişiklikleri uygula' }).click()
+  await expect(page.getByRole('alert')).toContainText('yoğun')
+  await expect(gun.nth(3)).toContainText('Kayıtlı plan: okul')
+  await page.screenshot({ path: 'node_modules/.tmp/hafta-hata.png' })
+})
