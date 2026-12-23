@@ -50,15 +50,16 @@ interface SecenekOzellikleri {
   secili: string[]
   degerler: string[]
   renkli?: boolean
+  kapali?: boolean
   sec: (deger: string) => void
 }
 
-function Secenekler({ ad, not, secili, degerler, renkli, sec }: SecenekOzellikleri) {
+export function Secenekler({ ad, not, secili, degerler, renkli, kapali, sec }: SecenekOzellikleri) {
   return (
     <div className="secenekler" role="group" aria-label={ad}>
       <span>{ad}{not && <small> ({not})</small>}</span>
       {degerler.map((d) => (
-        <button key={d} type="button" aria-pressed={secili.includes(d)} onClick={() => sec(d)}>
+        <button key={d} type="button" disabled={kapali} aria-pressed={secili.includes(d)} onClick={() => sec(d)}>
           {renkli && <Benekler renkler={[d]} />} {d}
         </button>
       ))}

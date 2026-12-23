@@ -7,7 +7,7 @@ Hedeflenen iki soru:
 - **Bugün ne giysem?** Havaya ve gidilecek yere göre dolaptaki parçalardan kombin önerir.
 - **Bunu alayım mı?** Dolapta benzeri var mı bakar, "al" ya da "bekle" der.
 
-**Durum:** Parça ekleme ve dolap ekranları kendi bilgisayarında çalışıyor, henüz yayında değil. Otomatik testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi. "Bugün ne giysem?" ve "Bunu alayım mı?" yazılmadı; kombin önerisi ayrı bir denemede ölçüldü.
+**Durum:** Parça ekleme, dolap ve "Bugün ne giysem?" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi. "Bunu alayım mı?" henüz yazılmadı.
 
 ## Şu an ne yapıyor?
 
@@ -16,12 +16,15 @@ Hedeflenen iki soru:
 3. Dolapta aynı türde ve ortak renkte parça varsa "Bu, şu parça mı?" diye sorar. Evet dersen yeni parça açılmaz, fotoğraf ona eklenir.
 4. Ayna fotoğrafındaki parçalar o gün giyilmiş sayılır.
 5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
+6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. Kombini, kendi fotoğraflarından kesilen parçalar tek figüre giydirilmiş olarak görürsün. "Bunu giyiyorum" dersen giyme sayısı artar.
 
-Gemini yoğunsa uygulama birkaç saniye arayla üç kez daha dener. Yine olmazsa fotoğraf kaybolmaz, bilgiler elle girilir. Seçilen görsel tanıma için Gemini'ye gider; ücretsiz katmanda Google bunu kullanabilir.
+Figür şöyle hazırlanır: Gemini parçanın fotoğraftaki yerini söyler, bilgisayarda çalışan SAM 2.1 modeli kenarlarından keser, kod kesilenleri figüre yerleştirir. Fotoğrafta görünmeyen kumaş, görünen kısımdan tamamlanır: dizde biten pantolon uzatılır, elin ve telefonun kapattığı yer doldurulur, yalnızca mont aralığından görünen üst hazır bir kalıba oturtulur. Kesim bazen hatalı olur: elin yeri leke bırakabilir, kenar pürüzlü çıkabilir. Üst hiç kesilemezse düz rengiyle gösterilir ve ekranda yazar. Bu yüzden görsel fikir verir, üstündeki duruşu birebir göstermez. Görsel hazırlanırken ya da hazırlanamazsa yerinde parçaların türünü ve rengini gösteren bir çizim durur.
+
+Gemini yoğunsa uygulama birkaç saniye arayla üç kez daha dener. Yine olmazsa fotoğraf kaybolmaz, bilgiler elle girilir. Tanıma ve parçanın yerini bulmak için seçilen görsel, kombin için uygun parçaların türü, rengi ve tarzı ile hava ve gidilecek yer Gemini'ye gider; ücretsiz katmanda Google bunları kullanabilir.
 
 ## Çalıştırma
 
-Apple Silicon Mac, Python 3.15, Node 20.19, Google Chrome ve Homebrew ile kurulmuş PostgreSQL 17 gerekir. İlk seferde önce `basla.sh` çalışmalı, paketleri o kurar.
+Apple Silicon Mac, Python 3.13, Node 20.19, Google Chrome ve Homebrew ile kurulmuş PostgreSQL 17 gerekir. İlk seferde önce `basla.sh` çalışmalı, paketleri kurar ve kesme modelini (33 MB) indirir.
 
 ```bash
 bash basla.sh             # uygulamayı http://localhost:5173 adresinde açar
@@ -35,7 +38,7 @@ Asistanın çalışması için Gemini anahtarını kopyalayıp `basla.sh`'ı ça
 | Yer | İçinde ne var? |
 |---|---|
 | `PLAN.md` | Özellikler, adımlar, ekranlar, tablolar ve kurallar |
-| `KABUL.md` | 1. adımın bitmiş sayılması için gerekenler |
+| `KABUL.md` | Adımların bitmiş sayılması için gerekenler |
 | `backend/` | FastAPI sunucusu, PostgreSQL tabloları ve testleri |
 | `frontend/` | React ile telefona göre yazılmış ekranlar |
 | `deneme/` | Kıyafet tanıma ve kombin denemeleri |
@@ -70,6 +73,8 @@ Soru aynı görsellere bakılarak iki kez düzeltildi; yeni fotoğraflarda sonu�
 - Değerlendiren tek kişiydi, parçaların hava ve tarz bilgisi elle yazıldı.
 - Zayıf yanı: her gün ayrı sorulduğu için aynı parçalara yöneliyor. İki günün kombini aynı çıktı.
 
+Uygulamaya eklendikten sonra 24 parçalık gerçek bir dolapla 10 kombin daha istendi: 7'si o günün gerçek havasıyla, 3'ü elle seçilen havayla. 10'u da ilk cevapta kurallara uydu. Bu kombinleri kimse puanlamadı, cevapları repoda saklanmadı.
+
 ## Denemeyi çalıştırma
 
 macOS ve Python 3 yeterli, ek paket gerekmez. Gemini anahtarını kopyala, sonra çalıştır. Program anahtarı panodan alır, hiçbir dosyaya yazmaz.
@@ -84,5 +89,7 @@ Mevsim ve tarz denemesi için önce uygulama açık olmalı:
 ```bash
 backend/.venv/bin/python deneme/ozellik.py --ad deneme
 ```
+
+Kesme modeli: Meta'nın [SAM 2.1 tiny](https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX) modeli (Apache 2.0).
 
 Fotoğraflar [clothing-dataset](https://github.com/alexeygrigorev/clothing-dataset) setinden (CC0-1.0).

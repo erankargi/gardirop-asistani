@@ -16,6 +16,7 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
   const [bekleyen, setBekleyen] = useState<{ id: number }[]>([])
   const [hata, setHata] = useState('')
   const suzuluyor = Object.values(filtre).some(Boolean)
+  const bos = parcalar?.length === 0 && !suzuluyor
 
   useEffect(() => {
     let gecerli = true // hızlı filtre değişiminde eski cevap yenisinin üstüne yazmasın
@@ -75,7 +76,10 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
           </li>
         ))}
       </ul>
-      <a className="ana sabit" href="#/ekle">Parça ekle</a>
+      <nav className="sabit">
+        <a className={bos ? 'ana' : 'ikinci'} href="#/ekle">Parça ekle</a>
+        {!bos && <a className="ana" href="#/bugun">Bugün ne giysem?</a>}
+      </nav>
     </main>
   )
 }

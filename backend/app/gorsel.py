@@ -1,0 +1,163 @@
+"""Kombini gerçek fotoğraflardan tek figürde gösterir. Gemini yeri bulur, kesim keser, giydir giydirir."""
+
+import io
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Lock
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Response
+from PIL import Image
+
+from . import ayar
+from .gemini import AsistanHatasi, YerBulucu, yeniden_dene, yer_bulucu
+from .giris import Kullanici
+from .giydir import Giysi, giydir
+from .kesim import Kesici, kesici
+from .veritabani import Baglanti, havuz, tek
+
+yol = APIRouter(prefix="/api/kombinler")
+
+# Aynı fotoğraf aynı anda iki kez sorulup kesilmesin.
+_kilitler: defaultdict[int, Lock] = defaultdict(Lock)
+
+
+def _kesim_yolu(dosya: str, parca_id: int) -> Path:
+    return ayar.FOTOGRAF_KLASORU / f"{Path(dosya).stem}-{parca_id}.webp"
+
+
+def dosyalari_sil(dosya: str) -> None:
+    """Fotoğrafı ve ondan kesilen bütün parçaları siler."""
+    (ayar.FOTOGRAF_KLASORU / dosya).unlink(missing_ok=True)
+    for kesim in ayar.FOTOGRAF_KLASORU.glob(f"{Path(dosya).stem}-*.webp"):
+        kesim.unlink(missing_ok=True)
+
+
+def kesimi_sil(dosya: str, parca_id: int) -> None:
+    _kesim_yolu(dosya, parca_id).unlink(missing_ok=True)
+
+
+def yeniden_kesilsin(b: Baglanti, parca_id: int) -> None:
+    """Gemini parçayı türü ve rengiyle arar; bunlar düzeltilince eski kesim geçersizdir."""
+    b.execute(
+        """UPDATE fotograf SET yerler = NULL
+           WHERE id IN (SELECT fotograf_id FROM parca_fotograf WHERE parca_id = %s)""",
+        (parca_id,),
+    )
+
+
+def _adlar(b: Baglanti, fotograf_id: int) -> dict[int, str]:
+    parcalar = b.execute(
+        """SELECT p.id, p.tur, p.renkler FROM parca p JOIN parca_fotograf pf ON pf.parca_id = p.id
+           WHERE pf.fotograf_id = %s ORDER BY p.id""",
+        (fotograf_id,),
+    ).fetchall()
+    return {p["id"]: f"{' ve '.join(p['renkler'])} {p['tur']}" for p in parcalar}
+
+
+def _kes(fotograf_id: int, kullanici_id: int, yer_bul: YerBulucu, kes: Kesici) -> None:
+    """Fotoğraftaki bütün parçaları bir kerede keser; daha önce kesildiyse bir şey yapmaz."""
+
+    def kaydet(sure: float, hata: str | None) -> None:
+        with havuz.connection() as b:
+            b.execute(
+                """INSERT INTO model_istegi (kullanici_id, fotograf_id, model, sure_ms, hata, amac)
+                   SELECT %s, id, %s, %s, %s, 'yer' FROM fotograf WHERE id = %s""",
+                (kullanici_id, ayar.GEMINI_MODELI, round(sure * 1000), hata, fotograf_id),
+            )
+
+    with _kilitler[fotograf_id]:
+        for _ in range(3):
+            with havuz.connection() as b:
+                foto = tek(b, "SELECT dosya, yerler FROM fotograf WHERE id = %s", (fotograf_id,))
+                adlar = _adlar(b, fotograf_id)
+            if not foto or foto["yerler"] is not None or not adlar:
+                return
+            jpeg = (ayar.FOTOGRAF_KLASORU / foto["dosya"]).read_bytes()
+            yerler = yeniden_dene(lambda j=jpeg, a=adlar: yer_bul(j, a), kaydet)  # type: ignore[misc]
+            with Image.open(io.BytesIO(jpeg)) as acik:
+                kesimler = kes(acik.convert("RGB"), yerler)
+            with havuz.connection() as b:
+                # Kilit silmeyi ve düzeltmeyi bekletir; parçalar ondan sonra yeniden okunur.
+                if not tek(b, "SELECT 1 FROM fotograf WHERE id = %s FOR UPDATE", (fotograf_id,)):
+                    return
+                simdi = _adlar(b, fotograf_id)
+                if any(adlar.get(no) != ad for no, ad in simdi.items()):
+                    continue  # bu sırada parça düzeltildi: yeni türü ve rengiyle yeniden kesilir
+                for no in simdi:
+                    if no in kesimler:
+                        kesimler[no].save(_kesim_yolu(foto["dosya"], no), "WEBP", quality=90)
+                    else:
+                        kesimi_sil(foto["dosya"], no)
+                b.execute(
+                    "UPDATE fotograf SET yerler = %s::jsonb WHERE id = %s",
+                    (yerler.model_dump_json(), fotograf_id),
+                )
+                return
+
+
+def webp(resim: Image.Image, basliklar: dict[str, str]) -> Response:
+    cikti = io.BytesIO()
+    resim.save(cikti, "WEBP", quality=88)
+    return Response(cikti.getvalue(), media_type="image/webp", headers=basliklar)
+
+
+def giysi_oku(p: dict[str, Any]) -> Giysi:
+    """`p`: parçanın id, tur ve renkler alanları ile fotoğrafının dosya adı."""
+    kesim = _kesim_yolu(p["dosya"], p["id"])
+    if not kesim.exists():
+        return Giysi(p["tur"], p["renkler"], None)
+    with Image.open(kesim) as acik:
+        return Giysi(p["tur"], p["renkler"], acik.convert("RGBA"))
+
+
+@yol.get("/{kombin_id}/gorsel")
+def gorsel(
+    kombin_id: int,
+    kullanici_id: Kullanici,
+    yer_bul: Annotated[YerBulucu, Depends(yer_bulucu)],
+    kes: Annotated[Kesici | None, Depends(kesici)],
+    yeniden: bool = False,
+) -> Response:
+    """204: bu kombin fotoğraflardan kurulamıyor, ekranda çizim kalır.
+
+    Kesilemeyen parçaların numaraları `X-Kesilemeyen` başlığında gider; ekran bunu söyler.
+    `yeniden`: onların fotoğrafları bir daha sorulur.
+    """
+    with havuz.connection() as b:
+        if not tek(b, "SELECT 1 FROM kombin WHERE id = %s AND kullanici_id = %s", (kombin_id, kullanici_id)):
+            raise HTTPException(404, "Kombin bulunamadı.")
+        parcalar = b.execute(
+            """SELECT p.id, p.tur, p.renkler, f.id AS fotograf_id, f.dosya
+               FROM kombin_parca kp JOIN parca p ON p.id = kp.parca_id
+               JOIN parca_kapak k ON k.parca_id = p.id JOIN fotograf f ON f.id = k.fotograf_id
+               WHERE kp.kombin_id = %s""",
+            (kombin_id,),
+        ).fetchall()
+    if kes is None or not parcalar:
+        return Response(status_code=204)
+    if yeniden:
+        eksik = {p["fotograf_id"] for p in parcalar if not _kesim_yolu(p["dosya"], p["id"]).exists()}
+        with havuz.connection() as b:
+            b.execute("UPDATE fotograf SET yerler = NULL WHERE id = ANY (%s)", (list(eksik),))
+    try:
+        # Aynı anda en fazla üç istek: ücretsiz sınır dakikalık.
+        with ThreadPoolExecutor(3) as havuzcuk:
+            isler = [
+                havuzcuk.submit(_kes, f, kullanici_id, yer_bul, kes)
+                for f in {p["fotograf_id"] for p in parcalar}
+            ]
+        for i in isler:
+            i.result()
+    except AsistanHatasi:
+        # Kesilen fotoğraflar kayıtlı kaldı; yeniden denenince yalnızca eksikler sorulur.
+        raise HTTPException(503, "Fotoğraflı görünüm şimdi hazırlanamadı.") from None
+    giysiler = {p["id"]: giysi_oku(p) for p in parcalar}
+    kesilemeyen = ",".join(str(n) for n, g in giysiler.items() if g.kesim is None)
+    # Parça düzeltilince görsel de değişir, bu yüzden tarayıcıda saklanmaz.
+    basliklar = {"Cache-Control": "no-store", "X-Kesilemeyen": kesilemeyen}
+    resim = giydir(list(giysiler.values()))
+    if resim is None:
+        return Response(status_code=204, headers=basliklar)
+    return webp(resim, basliklar)

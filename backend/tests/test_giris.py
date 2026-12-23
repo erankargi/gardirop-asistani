@@ -11,6 +11,8 @@ def test_giris_yapmadan_hicbir_seye_erisilmez(sunucu):
         ("GET", "/api/fotograflar/bekleyen"), ("GET", "/api/fotograflar/1"), ("POST", "/api/fotograflar"),
         ("POST", "/api/fotograflar/1/tani"), ("POST", "/api/fotograflar/1/onayla"),
         ("POST", "/api/fotograflar/1/benzerler"), ("DELETE", "/api/fotograflar/1"),
+        ("GET", "/api/hava"), ("GET", "/api/kombinler/bugun"), ("POST", "/api/kombinler"),
+        ("POST", "/api/kombinler/1/giydim"), ("DELETE", "/api/kombinler/1/giydim"),
     ]:  # fmt: skip
         assert sunucu.request(metot, adres).status_code == 401, adres
 

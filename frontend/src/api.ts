@@ -26,6 +26,25 @@ export interface Onaylanan extends Ozellikler {
   mevcut_parca_id: number | null
 }
 
+export type HavaSinifi = 'sıcak' | 'ılık' | 'soğuk'
+export interface Hava {
+  sehir: string
+  sinif: HavaSinifi
+  en_dusuk: number
+  en_yuksek: number
+  yagis: number
+  kar: boolean
+}
+export interface Kombin {
+  id: number
+  yer: string
+  hava: HavaSinifi
+  neden: string
+  notlar: string[]
+  giyildi: boolean
+  parcalar: { id: number; tur: string; renkler: string[]; fotograf_id: number }[]
+}
+
 export class ApiHatasi extends Error {
   durum: number
   constructor(mesaj: string, durum: number) {
@@ -34,7 +53,7 @@ export class ApiHatasi extends Error {
   }
 }
 
-async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<T> {
+async function gonder(metot: string, adres: string, govde?: unknown): Promise<Response> {
   let yanit: Response
   try {
     yanit = await fetch(`/api${adres}`, {
@@ -50,10 +69,29 @@ async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<
     if (yanit.status === 401) window.dispatchEvent(new Event('oturum-bitti'))
     throw new ApiHatasi(typeof detay === 'string' ? detay : 'Bir şeyler ters gitti. Tekrar dene.', yanit.status)
   }
+  return yanit
+}
+
+async function istek<T>(metot: string, adres: string, govde?: unknown): Promise<T> {
+  const yanit = await gonder(metot, adres, govde)
   return (yanit.status === 204 ? undefined : await yanit.json()) as T
 }
 
 const yalnizOzellikler = ({ tur, renkler, mevsimler, tarzlar }: Ozellikler) => ({ tur, renkler, mevsimler, tarzlar })
+
+interface Gorsel {
+  resim: Blob | null // fotoğraflardan kurulamıyorsa null
+  kesilemeyen: number[] | null // parça numaraları; hiç kesim yapılmadıysa null
+}
+const gorseller = new Map<string, Promise<Gorsel>>()
+
+async function gorselAl(id: number, yeniden: boolean): Promise<Gorsel> {
+  const yanit = await gonder('GET', `/kombinler/${id}/gorsel${yeniden ? '?yeniden=true' : ''}`)
+  return {
+    resim: yanit.status === 204 ? null : await yanit.blob(),
+    kesilemeyen: yanit.headers.get('X-Kesilemeyen')?.split(',').filter(Boolean).map(Number) ?? null,
+  }
+}
 
 type Kisi = { eposta: string }
 
@@ -80,6 +118,23 @@ export const api = {
     istek<Benzer[]>('POST', `/fotograflar/${id}/benzerler`, yalnizOzellikler(o)),
   onayla: (id: number, parcalar: Onaylanan[]) => istek<{ parcalar: number[] }>('POST', `/fotograflar/${id}/onayla`, { parcalar }),
   vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
+  hava: () => istek<Hava>('GET', '/hava'),
+  bugunku: () => istek<Kombin[]>('GET', '/kombinler/bugun'),
+  /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin. */
+  kombin: (yer: string, hava?: HavaSinifi, istemedigi?: number) =>
+    istek<Kombin>('POST', '/kombinler', { yer, hava, istemedigi }),
+  gorsel: (id: number, parcalar: Kombin['parcalar'], yeniden = false) => {
+    // Ekran aynı anda iki kez açılırsa tek istek gider; Gemini'nin ücretsiz sınırı boşa harcanmaz.
+    // Parça bu arada düzeltildiyse süren istek eski görseli getirir, yenisi istenir.
+    const anahtar = JSON.stringify([id, yeniden, parcalar.map((p) => [p.id, p.tur, p.renkler, p.fotograf_id])])
+    const suren = gorseller.get(anahtar) ?? gorselAl(id, yeniden).finally(() => gorseller.delete(anahtar))
+    gorseller.set(anahtar, suren)
+    return suren
+  },
+  giydim: (id: number) => istek<void>('POST', `/kombinler/${id}/giydim`),
+  giymedim: (id: number) => istek<void>('DELETE', `/kombinler/${id}/giydim`),
 }
 
+/** Parçanın fotoğraftan kesilmiş hâli; yalnızca kombin görseli hazırlandıktan sonra vardır. */
+export const kesimAdresi = (id: number) => `/api/parcalar/${id}/kesim`
 export const fotografAdresi = (id: number) => `/api/fotograflar/${id}`

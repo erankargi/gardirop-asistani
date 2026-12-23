@@ -27,7 +27,15 @@ for _ in $(seq 1 20); do $PG/pg_isready -q && break; sleep 0.5; done
 $PG/pg_isready -q || { echo "PostgreSQL açılmadı."; exit 1; }
 $PG/psql -lqtA | cut -d'|' -f1 | grep -qx gardirop || $PG/createdb gardirop
 
-[ -x backend/.venv/bin/uvicorn ] || { python3 -m venv backend/.venv && backend/.venv/bin/pip install -q -r backend/requirements-dev.txt; } || exit 1
+# Python 3.13: kıyafeti kesen onnxruntime daha yenisini desteklemiyor. Paket listesi değişince ortam yeniden kurulur.
+paketler=$(cat backend/requirements*.txt)
+if [ ! -x backend/.venv/bin/python3.13 ] || [ "$paketler" != "$(cat backend/.venv/kurulan.txt 2> /dev/null)" ]; then
+  command -v python3.13 > /dev/null || { echo "Python 3.13 gerekli: brew install python@3.13"; exit 1; }
+  echo "Python paketleri kuruluyor…"
+  python3.13 -m venv --clear backend/.venv && backend/.venv/bin/pip install -q -r backend/requirements-dev.txt || exit 1
+  echo "$paketler" > backend/.venv/kurulan.txt
+fi
+bash scripts/model_indir.sh || echo "Kesme modeli inmedi: uygulama açılır, kombin fotoğraf yerine çizimle gösterilir."
 [ -d frontend/node_modules ] || (cd frontend && npm ci --no-audit --no-fund) || exit 1
 
 pano=$(pbpaste | tr -d '[:space:]')

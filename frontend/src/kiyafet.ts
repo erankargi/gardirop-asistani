@@ -10,6 +10,8 @@ export const RENKLER: Record<string, string> = {
 }
 export const MEVSIMLER = ['yaz', 'bahar', 'kış']
 export const TARZLAR = ['günlük', 'spor', 'iş', 'şık']
+// Yerler backend/app/kombin.py ile aynı olmalı.
+export const YERLER = ['okul', 'arkadaşlarla kahve', 'iş görüşmesi', 'yürüyüş', 'akşam yemeği']
 
 export interface Ozellikler {
   tur: string

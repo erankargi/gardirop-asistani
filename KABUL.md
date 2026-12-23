@@ -1,4 +1,6 @@
-# 1. adım ne zaman bitti sayılır?
+# Bir adım ne zaman bitti sayılır?
+
+# 1. adım: parça ekleme ve dolap
 
 Durum: liste onaylandı. A bölümünün 10 maddesi otomatik testlerde geçiyor (`backend/tests`, `frontend/e2e`); bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle iki ayna fotoğrafı da uygulama içinden eklendi: parçalar ayrı ayrı listelendi, dolaptaki sweatshirt eşleştirildi, aynı gün iki kez giyilmiş sayılmadı. B bölümüne başlanmadı.
 
@@ -15,7 +17,7 @@ Durum: liste onaylandı. A bölümünün 10 maddesi otomatik testlerde geçiyor 
 9. Gemini'ye giden her istek kaydediliyor: süre, hata, benim düzeltip düzeltmediğim.
 10. Dolaptaki parçayı sonradan düzeltebiliyor ya da silebiliyorum. Silince yalnızca o parçaya ait fotoğraflar da siliniyor.
 
-## B. Yayındaki sürüm
+## B. Yayındaki sürüm (ertelendi)
 
 11. iPhone'da Safari'den açılıyor, ana ekrana ekleniyor, 1-10 arası orada da çalışıyor.
 12. Hazır dolaplı demo hesabına girilebiliyor, o hesapla fotoğraf yüklenemiyor.
@@ -23,3 +25,15 @@ Durum: liste onaylandı. A bölümünün 10 maddesi otomatik testlerde geçiyor 
 ## Ölçüm
 
 Mevsim ve tarz 29 görselde ölçüldü, sonuç README'de. Ayna fotoğrafı henüz ölçülmedi; etiketlenmiş fotoğraflarla ölçülür, rakam o zaman yazılır.
+
+# 2. adım, ilk parça: "Bugün ne giysem?"
+
+Durum: 13-18 otomatik testlerde geçiyor. Bu testlerde Gemini'nin ve hava durumunun cevabı, 19'da kıyafetin kesilmesi de sahte. Gerçek kesime 21 fotoğraftan kurulan 13 kombinde gözle bakıldı, ne kadar doğru kestiği ölçülmedi. Gerçek Gemini'yle 10 kombin istendi, 7'sinde hava da gerçekti; sonuç README'de.
+
+13. Gideceğim yeri seçiyorum, hava durumu kendiliğinden geliyor. Gelmezse sıcak, ılık ya da soğuk diye kendim seçiyorum.
+14. Kombinde yalnızca benim dolabımdaki, o havaya uygun parçalar var: bir üst, bir alt (ya da bir elbise) ve bir ayakkabı. Soğukta mont, ceket ya da yelek de var, sıcakta yok.
+15. Uygun parça yoksa neyin eksik olduğunu söylüyor. O tarzda parça yok ama yakını varsa onu seçip bunu yazıyor.
+16. "Başka öner" dersem o gün aynı yer için aynı kombini vermiyor. Dün giydiğim üst ve altı, aynı tarzda başka seçenek varken önermiyor. Başka yere bakıp dönünce ilk kombin duruyor.
+17. "Bunu giyiyorum" deyince parçaların giyme sayısı bir artıyor. Aynı gün ayna fotoğrafı da eklersem iki kez sayılmıyor. Yanlış bastıysam geri alabiliyorum.
+18. Gemini cevap vermezse anlaşılır bir uyarı çıkıyor. Her istek kaydediliyor.
+19. Kombini, kendi fotoğraflarımdan kesilen parçalar tek figürün üstünde olacak şekilde bir bütün olarak görüyorum. Görsel hazırlanamazsa yerine çizim çıkıyor.

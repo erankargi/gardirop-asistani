@@ -9,7 +9,8 @@ if [ -x $PG/psql ]; then
   done
 fi
 backend() { cd backend && .venv/bin/ruff format --check -q . && .venv/bin/ruff check -q . && .venv/bin/mypy && .venv/bin/pytest -q; }
-frontend() { cd frontend && npx tsc -b && npx oxlint --deny-warnings && npx vitest run && npx vite build; }
+frontend() { cd frontend && npx tsc -b && npx oxlint --deny-warnings && npx vitest run; }
+# Siteyi playwright derler; ikinci bir derleme aynı anda çalışırsa Vite ikisini çakıştırmaz, birini durdurur.
 tarayici() { cd frontend && npx playwright test --reporter=line; }
 gizli() {
   if git ls-files -co --exclude-standard -z | xargs -0 grep -IlE 'AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' 2> /dev/null; then

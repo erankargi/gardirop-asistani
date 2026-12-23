@@ -2,10 +2,11 @@
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
-from . import ayar
 from .giris import Kullanici
+from .giydir import tek_basina
+from .gorsel import dosyalari_sil, giysi_oku, kesimi_sil, webp, yeniden_kesilsin
 from .kiyafet import Mevsim, Ozellikler, Renk, Tur
 from .veritabani import Baglanti, Db, havuz, tek
 
@@ -48,8 +49,11 @@ def _kilitle(b: Baglanti, parca_id: int, kullanici_id: int) -> dict[str, Any]:
 
 @yol.put("/{parca_id}", status_code=204)
 def duzelt(parca_id: int, yeni: Ozellikler, kullanici_id: Kullanici, b: Db) -> None:
-    if yeni.ayni(Ozellikler.model_validate(_kilitle(b, parca_id, kullanici_id))):
+    eski = Ozellikler.model_validate(_kilitle(b, parca_id, kullanici_id))
+    if yeni.ayni(eski):
         return
+    if (yeni.tur, yeni.renkler) != (eski.tur, eski.renkler):
+        yeniden_kesilsin(b, parca_id)
     b.execute(
         "UPDATE parca SET tur = %s, renkler = %s, mevsimler = %s, tarzlar = %s WHERE id = %s",
         (yeni.tur, yeni.renkler, yeni.mevsimler, yeni.tarzlar, parca_id),
@@ -70,7 +74,7 @@ def sil(parca_id: int, kullanici_id: Kullanici) -> None:
         _kilitle(b, parca_id, kullanici_id)
         # Kilit: aynı fotoğraftaki iki parça aynı anda silinirse fotoğraf arada kalmasın.
         fotograflar = b.execute(
-            """SELECT id FROM fotograf
+            """SELECT id, dosya FROM fotograf
                WHERE id IN (SELECT fotograf_id FROM parca_fotograf WHERE parca_id = %s)
                ORDER BY id FOR UPDATE""",
             (parca_id,),
@@ -82,8 +86,25 @@ def sil(parca_id: int, kullanici_id: Kullanici) -> None:
             ([f["id"] for f in fotograflar],),
         ).fetchall()
     # Dosyalar, veritabanı kaydı kesinleştikten sonra silinir.
+    for f in fotograflar:
+        kesimi_sil(f["dosya"], parca_id)
     for f in silinen:
-        (ayar.FOTOGRAF_KLASORU / f["dosya"]).unlink(missing_ok=True)
+        dosyalari_sil(f["dosya"])
+
+
+@yol.get("/{parca_id}/kesim")
+def kesim(parca_id: int, kullanici_id: Kullanici, b: Db) -> Response:
+    """Parçanın kapak fotoğrafından kesilmiş hâli. Burada kesilmez; kombin görseli hazırlanırken oluşur."""
+    parca = tek(
+        b,
+        """SELECT p.id, p.tur, p.renkler, f.dosya FROM parca p JOIN parca_kapak k ON k.parca_id = p.id
+           JOIN fotograf f ON f.id = k.fotograf_id WHERE p.id = %s AND p.kullanici_id = %s""",
+        (parca_id, kullanici_id),
+    )
+    resim = tek_basina(giysi_oku(parca)) if parca else None
+    if resim is None:
+        raise HTTPException(404, "Bu parçanın kesilmiş hâli yok.")
+    return webp(resim, {"Cache-Control": "no-store"})
 
 
 @yol.get("/{parca_id}")
