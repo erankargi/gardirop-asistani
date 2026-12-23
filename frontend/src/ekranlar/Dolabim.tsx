@@ -17,6 +17,9 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
   const [hata, setHata] = useState('')
   const suzuluyor = Object.values(filtre).some(Boolean)
   const bos = parcalar?.length === 0 && !suzuluyor
+  const kirli = parcalar?.filter((p) => p.kirli).length ?? 0
+  const [kirliAcik, setKirliAcik] = useState(false)
+  const yalnizKirli = kirliAcik && kirli > 0 && !suzuluyor
 
   useEffect(() => {
     let gecerli = true // hızlı filtre değişiminde eski cevap yenisinin üstüne yazmasın
@@ -27,6 +30,19 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
     return () => { gecerli = false }
   }, [filtre])
   useEffect(() => { api.bekleyen().then(setBekleyen, () => {}) }, [])
+
+  /** `id` verilmezse hepsi yıkandı. */
+  async function yikandi(id?: number) {
+    if (!id && kirli > 1 && !window.confirm(`Kirlideki ${kirli} parçanın hepsi yıkandı mı?`)) return
+    try {
+      await (id ? api.kirliyiIsaretle(id, false) : api.hepsiYikandi())
+      setParcalar((l) => l?.map((p) => (!id || p.id === id ? { ...p, kirli: false } : p)))
+      if (!id || kirli === 1) setKirliAcik(false)
+      setHata('')
+    } catch (h) {
+      setHata((h as Error).message)
+    }
+  }
 
   return (
     <main>
@@ -54,6 +70,13 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
         ))}
       </div>
       {hata && <p role="alert">{hata}</p>}
+      {kirli > 0 && !suzuluyor && (
+        <div className="uyari kirliler">
+          <span>{kirli} parça kirlide.</span>
+          <button className="sade" onClick={() => setKirliAcik(!yalnizKirli)}>{yalnizKirli ? 'Kapat' : 'Göster'}</button>
+          <button className="sade" onClick={() => yikandi()}>Hepsi yıkandı</button>
+        </div>
+      )}
       {parcalar?.length === 0 && (
         <div className="bos">
           {suzuluyor ? (
@@ -67,13 +90,14 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
         </div>
       )}
       <ul className="izgara">
-        {parcalar?.map((p) => (
+        {parcalar?.filter((p) => !yalnizKirli || p.kirli).map((p) => (
           <li key={p.id}>
-            <a href={`#/parca/${p.id}`}>
+            <a href={`#/parca/${p.id}`} className={p.kirli ? 'kirli' : undefined}>
               <img src={fotografAdresi(p.fotograf_id)} alt="" loading="lazy" />
               <span><Benekler renkler={p.renkler} /> {adi(p)}</span>
-              <small>{p.giyme_sayisi ? `${p.giyme_sayisi} kez giyildi` : 'Henüz giyilmedi'}</small>
+              <small>{p.kirli && <b>Kirlide · </b>}{p.giyme_sayisi ? `${p.giyme_sayisi} kez giyildi` : 'Henüz giyilmedi'}</small>
             </a>
+            {yalnizKirli && <button onClick={() => yikandi(p.id)} aria-label={`${adi(p)} yıkandı`}>Yıkandı</button>}
           </li>
         ))}
       </ul>

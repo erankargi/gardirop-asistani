@@ -319,3 +319,108 @@ def test_18_gercek_istemcinin_istegi(monkeypatch):
     monkeypatch.setattr(g.httpx, "post", post)
     assert g.kombin_kur("soru", [4, 7]).parcalar == [4, 7]
     assert gelen["json"]["response_format"]["schema"]["properties"]["parcalar"]["items"]["enum"] == ["4", "7"]
+
+
+def kirlet(c, *numaralar, kirli=True):
+    for n in numaralar:
+        assert c.put(f"/api/parcalar/{n}/kirli", json={"kirli": kirli}).status_code == 204
+
+
+def test_29_kirli_parca_sorulmaz_yikaninca_doner(ben, dolap, kombin):
+    diger = ekle(ben, [parca("eşofman"), parca("şapka")])
+    kirlet(ben, dolap[0], *diger)
+    kombin.cevaplar = [dolap[1:], dolap[:4], [*dolap[:4], diger[1]]]
+    assert iste(ben).status_code == 200
+    assert kombin.sorular[-1][1] == dolap[1:]
+    assert {p["id"] for p in ben.get("/api/parcalar").json() if p["kirli"]} == {dolap[0], *diger}
+    assert ben.get(f"/api/parcalar/{dolap[0]}").json()["kirli"]
+    kirlet(ben, dolap[0], kirli=False)  # tek tek
+    assert iste(ben).status_code == 200
+    assert kombin.sorular[-1][1] == dolap
+    assert ben.post("/api/parcalar/yikandi").status_code == 204  # kalanların hepsi
+    assert iste(ben).status_code == 200
+    assert kombin.sorular[-1][1] == [*dolap, *diger]
+
+
+def test_30_temiz_parca_kalmadiysa_kirlidekileri_yazar(ben, dolap, kombin):
+    kirlet(ben, dolap[0], dolap[4])
+    y = iste(ben)
+    assert y.status_code == 409 and not kombin.sorular
+    assert "temiz üst kalmadı. Kirlide olanlar: siyah sweatshirt, mavi gömlek." in y.json()["detail"]
+    ben.delete(f"/api/parcalar/{dolap[2]}")  # ayakkabı hiç yoksa asıl eksik odur
+    y = iste(ben).json()["detail"]
+    assert "uygun ayakkabı yok. Ayrıca temiz üst kalmadı." in y and "Ekleyince" not in y
+
+
+def test_30_elbise_yalnizca_ise_yarayacaksa_yazilir(ben, kombin):
+    ust, alt, ayakkabi, _, elbise = ekle(ben, [*TEMEL[:4], parca("elbise")])
+    kirlet(ben, ayakkabi, elbise)
+    assert "temiz ayakkabı kalmadı. Kirlide olanlar: siyah ayakkabı." in iste(ben).json()["detail"]
+    kirlet(ben, ayakkabi, kirli=False)
+    kirlet(ben, ust)
+    assert "temiz üst kalmadı. Kirlide olanlar: siyah sweatshirt, siyah elbise." in iste(ben).json()["detail"]
+    ben.delete(f"/api/parcalar/{ust}")  # üst hiç yok: giyebileceği tek şey elbiseydi
+    assert "temiz elbise kalmadı. Kirlide olanlar: siyah elbise." in iste(ben).json()["detail"]
+
+
+def test_30_kirli_yuzunden_elbise_secilince_yazar(ben, kombin):
+    p = [parca("gömlek", tarzlar=["şık"]), parca("etek", tarzlar=["şık"]), parca("elbise"), *TEMEL[2:4]]
+    _, etek, elbise, ayakkabi, mont = ekle(ben, p)
+    kirlet(ben, etek)
+    kombin.cevaplar = [[elbise, ayakkabi, mont]]
+    assert iste(ben, "akşam yemeği").json()["notlar"][-1] == "Kirlide olduğu için seçemedim: siyah etek."
+
+
+def test_30_kirli_mont_yok_sanilmaz(ben, dolap, kombin):
+    kirlet(ben, dolap[3])
+    kombin.cevaplar = [dolap[:3]]
+    assert iste(ben).json()["notlar"] == ["Kirlide olduğu için seçemedim: siyah mont."]
+
+
+def test_30_kirli_yuzunden_baska_tarz_secilince_yazar(ben, kombin):
+    ust, spor, *_ = p = ekle(ben, [TEMEL[0], parca("tişört", tarzlar=["spor"]), *TEMEL[1:4]])
+    kirlet(ben, ust)
+    kombin.cevaplar = [p[1:]]
+    y = iste(ben).json()
+    assert spor in [x["id"] for x in y["parcalar"]]
+    assert y["notlar"] == [
+        "Bu havaya uygun temiz günlük üst yok, spor tarzından seçtim.",
+        "Kirlide olduğu için seçemedim: siyah sweatshirt.",
+    ]
+
+
+def test_31_onerilen_kombinin_parcasi_kirlenirse(ben, dolap, kombin):
+    kombin.cevaplar = [dolap[:4], dolap[:4]]
+    k = iste(ben).json()["id"]
+    kirlet(ben, dolap[0])
+    assert bugun(ben) == []  # henüz giyilmemiş, artık gösterilmez
+    kirlet(ben, dolap[0], kirli=False)
+    ben.post(f"/api/kombinler/{k}/giydim")
+    kirlet(ben, dolap[0])
+    assert bugun(ben)[0]["giyildi"]  # giyilen kombin akşam kirliye atılınca kaybolmaz
+
+
+def test_31_asistan_dusunurken_kirlenen_parca(ben, dolap, kombin):
+    class Kirleten:
+        def __call__(self, metin, numaralar):
+            kirlet(ben, dolap[0])
+            return g.KombinCevabi(parcalar=dolap[:4], neden="Uyumlu.")
+
+    app.dependency_overrides[g.kombinci] = Kirleten
+    assert iste(ben).status_code == 409
+    assert bugun(ben) == []
+
+
+def test_32_yalnizca_kendi_parcasini_isaretler(ben, hesap, dolap, kombin):
+    baskasi = hesap("o@ornek.test")
+    assert baskasi.put(f"/api/parcalar/{dolap[0]}/kirli", json={"kirli": True}).status_code == 404
+    kirlet(ben, dolap[0])
+    baskasi.post("/api/parcalar/yikandi")
+    assert ben.get(f"/api/parcalar/{dolap[0]}").json()["kirli"]
+
+
+def test_32_kirli_parca_alisveriste_dolapta_sayilir(ben, dolap, kombin):
+    kirlet(ben, dolap[3])
+    assert ben.post("/api/alayim", json=TEMEL[3]).json()["karar"] == "bekle"
+    oneri = ben.get("/api/eksik").json()["oneri"]
+    assert not oneri or oneri["ad"] != "mont"

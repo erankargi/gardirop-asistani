@@ -3,6 +3,7 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel
 
 from .giris import Kullanici
 from .giydir import tek_basina
@@ -22,7 +23,7 @@ def listele(
     mevsim: Mevsim | None = None,
 ) -> list[dict[str, Any]]:
     return b.execute(
-        """SELECT p.id, p.tur, p.renkler, p.mevsimler, p.tarzlar,
+        """SELECT p.id, p.tur, p.renkler, p.mevsimler, p.tarzlar, p.kirli,
                   (SELECT fotograf_id FROM parca_kapak WHERE parca_id = p.id) AS fotograf_id,
                   (SELECT count(*) FROM giyme WHERE parca_id = p.id) AS giyme_sayisi
            FROM parca p
@@ -65,6 +66,21 @@ def duzelt(parca_id: int, yeni: Ozellikler, kullanici_id: Kullanici, b: Db) -> N
              AND fotograf_id = (SELECT min(fotograf_id) FROM parca_fotograf WHERE parca_id = %s)""",
         (parca_id,),
     )
+
+
+class Kirli(BaseModel):
+    kirli: bool
+
+
+@yol.put("/{parca_id}/kirli", status_code=204)
+def kirliyi_isaretle(parca_id: int, istek: Kirli, kullanici_id: Kullanici, b: Db) -> None:
+    _kilitle(b, parca_id, kullanici_id)
+    b.execute("UPDATE parca SET kirli = %s WHERE id = %s", (istek.kirli, parca_id))
+
+
+@yol.post("/yikandi", status_code=204)
+def hepsi_yikandi(kullanici_id: Kullanici, b: Db) -> None:
+    b.execute("UPDATE parca SET kirli = false WHERE kullanici_id = %s AND kirli", (kullanici_id,))
 
 
 @yol.delete("/{parca_id}", status_code=204)
@@ -111,7 +127,7 @@ def kesim(parca_id: int, kullanici_id: Kullanici, b: Db) -> Response:
 def detay(parca_id: int, kullanici_id: Kullanici, b: Db) -> dict[str, Any]:
     parca = tek(
         b,
-        "SELECT id, tur, renkler, mevsimler, tarzlar FROM parca WHERE id = %s AND kullanici_id = %s",
+        "SELECT id, tur, renkler, mevsimler, tarzlar, kirli FROM parca WHERE id = %s AND kullanici_id = %s",
         (parca_id, kullanici_id),
     )
     if not parca:

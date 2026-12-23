@@ -62,7 +62,8 @@ export default function Bugun() {
     setHata('')
     try {
       await (giyildi ? api.giydim(k.id) : api.giymedim(k.id))
-      degistir({ ...k, giyildi })
+      if (giyildi) degistir({ ...k, giyildi })
+      else setKombinler(await api.bugunku()) // bu arada parçası kirliye atılan kombin artık gösterilmez
     } catch (h) {
       setHata((h as Error).message)
       // Sayfa dünden açık kalmış: eski kombinler gider, bugün için yenisi istenir.

@@ -14,12 +14,14 @@ export interface Parca extends Ozellikler {
   id: number
   fotograf_id: number
   giyme_sayisi: number
+  kirli: boolean
 }
 export interface ParcaDetayi extends Ozellikler {
   id: number
   fotograflar: number[]
   giyme_sayisi: number
   son_giyme: string | null
+  kirli: boolean
 }
 export interface Onaylanan extends Ozellikler {
   oneri_no: number | null
@@ -121,6 +123,8 @@ export const api = {
   parca: (id: number) => istek<ParcaDetayi>('GET', `/parcalar/${id}`),
   duzelt: (id: number, o: Ozellikler) => istek<void>('PUT', `/parcalar/${id}`, yalnizOzellikler(o)),
   sil: (id: number) => istek<void>('DELETE', `/parcalar/${id}`),
+  kirliyiIsaretle: (id: number, kirli: boolean) => istek<void>('PUT', `/parcalar/${id}/kirli`, { kirli }),
+  hepsiYikandi: () => istek<void>('POST', '/parcalar/yikandi'),
   bekleyen: () => istek<{ id: number; kaynak: Kaynak }[]>('GET', '/fotograflar/bekleyen'),
   /** `aday`: almayı düşündüğü ürün; dolaba girmez. */
   yukle: (dosya: Blob, kaynak: Kaynak, kirpildi: boolean, aday = false) => {

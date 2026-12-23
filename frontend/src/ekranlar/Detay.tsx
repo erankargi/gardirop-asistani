@@ -29,6 +29,11 @@ export default function Detay({ id }: { id: number }) {
       setParca({ ...parca!, ...taslak })
       setTaslak(undefined)
     })
+  const isaretle = (kirli: boolean) =>
+    dene(async () => {
+      await api.kirliyiIsaretle(id, kirli)
+      setParca({ ...parca!, kirli })
+    })
   function sil() {
     const soru = 'Bu parça dolabından silinsin mi? Giyme kayıtları ve yalnızca bu parçaya ait fotoğraflar da silinir, geri alınamaz.'
     if (!window.confirm(soru)) return
@@ -61,6 +66,7 @@ export default function Detay({ id }: { id: number }) {
               <dd>{parca.tarzlar.join(', ')}</dd>
             </dl>
           )}
+          {parca.kirli && !taslak && <p role="status" className="uyari">Kirlide. Yıkanana kadar kombinde önerilmez.</p>}
         </>
       )}
       {hata && <p role="alert">{hata}</p>}
@@ -74,7 +80,8 @@ export default function Detay({ id }: { id: number }) {
             </>
           ) : (
             <>
-              <button onClick={() => setTaslak(parca)}>Düzelt</button>
+              <button disabled={bekliyor} onClick={() => isaretle(!parca.kirli)}>{parca.kirli ? 'Yıkandı' : 'Kirliye at'}</button>
+              <button disabled={bekliyor} onClick={() => setTaslak(parca)}>Düzelt</button>
               <button className="sade sil" disabled={bekliyor} onClick={sil}>Parçayı sil</button>
             </>
           )}

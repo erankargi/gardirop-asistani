@@ -159,17 +159,44 @@ def birlestir(adlar: list[str]) -> str:
     return " ve ".join(filter(None, [", ".join(adlar[:-1]), adlar[-1]]))
 
 
-def notlari_yaz(roller: set[str], yakin: dict[str, str], hava: Sinif, yer: Yer) -> list[str]:
+def notlari_yaz(
+    roller: set[str], yakin: dict[str, str], hava: Sinif, yer: Yer, kirliden: set[str]
+) -> list[str]:
+    """`kirliden`: uygun parçası olan ama o parça kirlide olduğu için başkasına bakılan görevler."""
     notlar = []
     for tarz in dict.fromkeys(yakin.values()):
-        adlar = [ROL_ADI.get(r, r) for r in SIRA if r in roller and yakin.get(r) == tarz]
+        secilen = [r for r in SIRA if r in roller and yakin.get(r) == tarz]
+        adlar = [ROL_ADI.get(r, r) for r in secilen]
         if adlar:
+            temiz = "temiz " if kirliden & set(secilen) else ""
             notlar.append(
-                f"Bu havaya uygun {TARZLAR[yer][0]} {birlestir(adlar)} yok, {tarz} tarzından seçtim."
+                f"Bu havaya uygun {temiz}{TARZLAR[yer][0]} {birlestir(adlar)} yok, {tarz} tarzından seçtim."
             )
-    if hava == "soğuk" and "katman" not in roller:
+    if hava == "soğuk" and "katman" not in roller | kirliden:
         notlar.append("Dolabında bu havaya uygun mont, ceket ya da yelek yok.")
     return notlar
+
+
+def _adlari(parcalar: list[dict[str, Any]]) -> str:
+    adlar = [f"{' ve '.join(p['renkler'])} {p['tur']}" for p in parcalar]
+    return ", ".join([*adlar[:3], f"{len(adlar) - 3} parça daha"] if len(adlar) > 4 else adlar)
+
+
+def _temiz_kalmadi(eksik: list[str], kirliyle: list[dict[str, Any]]) -> str:
+    """`eksik`: yalnızca parçaları kirlide olduğu için boş kalan görevler."""
+    govde = [r for r in eksik if r != "ayakkabı"]
+    if not set(govde) <= {
+        p["rol"] for p in kirliyle
+    }:  # üst ya da alt zaten yok; giyilebilecek olan elbiseydi
+        govde = ["elbise"]
+    bakilan = [r for r in eksik if r == "ayakkabı"]
+    kirliler = [p for r in (*govde, *bakilan) for p in kirliyle if p["kirli"] and p["rol"] == r]
+    if govde and govde != ["elbise"]:  # temiz bir elbise de aynı işi görürdü
+        kirliler += [p for p in kirliyle if p["kirli"] and p["rol"] == "elbise"]
+    return (
+        f"temiz {birlestir([*govde, *bakilan])} kalmadı. Kirlide olanlar: {_adlari(kirliler)}. "
+        'Yıkandıysa Dolabım\'da parçaya dokunup "Yıkandı" de.'
+    )
 
 
 def bugun() -> date:
@@ -198,11 +225,17 @@ def _oku(b: Baglanti, kombin_id: int) -> dict[str, Any]:
 
 @yol.get("/bugun")
 def bugunku(kullanici_id: Kullanici, b: Db) -> list[dict[str, Any]]:
-    """Bugün her yer için son kombin; giyilen varsa o. Sayfa yeniden açılınca kaybolmaz. En yenisi başta."""
+    """Bugün her yer için son kombin; giyilen varsa o. Sayfa yeniden açılınca kaybolmaz. En yenisi başta.
+
+    Önerildikten sonra parçası kirliye atılan, giyilmemiş kombin gösterilmez.
+    """
     satirlar = b.execute(
         """SELECT DISTINCT ON (yer) id FROM kombin
            WHERE kullanici_id = %s AND gun = %s AND durum IS DISTINCT FROM 'istemedi'
              AND EXISTS (SELECT FROM kombin_parca WHERE kombin_id = kombin.id)
+             AND (durum = 'giyildi' OR NOT EXISTS (
+                 SELECT FROM kombin_parca kp JOIN parca p ON p.id = kp.parca_id
+                 WHERE kp.kombin_id = kombin.id AND p.kirli))
            ORDER BY yer, (durum IS NOT DISTINCT FROM 'giyildi') DESC, id DESC""",
         (kullanici_id, bugun()),
     ).fetchall()
@@ -233,7 +266,7 @@ def kombin_oner(
     gun = bugun()
     with havuz.connection() as b:
         parcalar = b.execute(
-            """SELECT id, tur, renkler, mevsimler, tarzlar,
+            """SELECT id, tur, renkler, mevsimler, tarzlar, kirli,
                       EXISTS (SELECT FROM giyme WHERE parca_id = parca.id AND gun = %s) AS dun
                FROM parca WHERE kullanici_id = %s ORDER BY id""",
             (gun - timedelta(days=1), kullanici_id),
@@ -245,12 +278,19 @@ def kombin_oner(
                GROUP BY k.id ORDER BY k.id DESC""",
             (kullanici_id, gun - timedelta(days=7)),
         ).fetchall()
-    uygun, yakin, eksik = ele(parcalar, hava, istek.yer)
-    if eksik:
-        raise HTTPException(
-            409,
-            f"Dolabında bu hava ve yer için uygun {birlestir(eksik)} yok. Ekleyince kombin kurabilirim.",
+    uygun, yakin, eksik = ele([p for p in parcalar if not p["kirli"]], hava, istek.yer)
+    # Kirliler de sayılsaydı ne olurdu? Uyarıda "yok" ile "kirlide" karışmasın diye bakılır.
+    kirliyle, kirliyle_yakin, hic_yok = ele([{**p, "dun": False} for p in parcalar], hava, istek.yer)
+    kirlide_kalan = [r for r in eksik if r not in hic_yok]
+    if hic_yok:
+        ek = (
+            f"Ayrıca {_temiz_kalmadi(kirlide_kalan, kirliyle)}"
+            if kirlide_kalan
+            else "Ekleyince kombin kurabilirim."
         )
+        raise HTTPException(409, f"Dolabında bu hava ve yer için uygun {birlestir(hic_yok)} yok. {ek}")
+    if kirlide_kalan:
+        raise HTTPException(409, f"Bu hava ve yer için {_temiz_kalmadi(kirlide_kalan, kirliyle)}")
     numaralar = {p["id"] for p in uygun}
     son = [set(k["parcalar"]) for k in oncekiler if set(k["parcalar"]) <= numaralar][:10]
     ayni = (gun, istek.yer, hava)
@@ -271,7 +311,13 @@ def kombin_oner(
     except AsistanHatasi as a:
         raise HTTPException(503, str(a)) from None
 
-    notlar = notlari_yaz({p["rol"] for p in uygun if p["id"] in cevap.parcalar}, yakin, hava, istek.yer)
+    temiz_tarz = {p["rol"]: yakin.get(p["rol"]) for p in uygun}
+    kirliden = {p["rol"] for p in kirliyle if temiz_tarz.get(p["rol"], "yok") != kirliyle_yakin.get(p["rol"])}
+    roller = {p["rol"] for p in uygun if p["id"] in cevap.parcalar}
+    notlar = notlari_yaz(roller, yakin, hava, istek.yer, kirliden)
+    onemli = {"üst", "alt", "ayakkabı"} | (roller & {"elbise"}) | ({"katman"} if hava == "soğuk" else set())
+    if secilemeyen := [p for p in kirliyle if p["kirli"] and p["rol"] in kirliden & onemli]:
+        notlar.append(f"Kirlide olduğu için seçemedim: {_adlari(secilemeyen)}.")
     with havuz.connection() as b:
         yeni = tek(
             b,
@@ -282,10 +328,11 @@ def kombin_oner(
         assert yeni  # noqa: S101
         eklenen = b.execute(
             """INSERT INTO kombin_parca
-               SELECT %s, id FROM parca WHERE id = ANY (%s) AND kullanici_id = %s FOR KEY SHARE""",
+               SELECT %s, id FROM parca WHERE id = ANY (%s) AND kullanici_id = %s AND NOT kirli
+               FOR KEY SHARE""",
             (yeni["id"], cevap.parcalar, kullanici_id),
         )
-        if eklenen.rowcount != len(cevap.parcalar):  # asistan düşünürken parça silinmiş
+        if eklenen.rowcount != len(cevap.parcalar):  # asistan düşünürken parça silinmiş ya da kirliye atılmış
             raise HTTPException(409, "Dolabın bu sırada değişti. Tekrar dene.")
         if istek.istemedigi is not None:
             b.execute(

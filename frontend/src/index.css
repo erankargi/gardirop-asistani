@@ -50,6 +50,9 @@ main > button + button { margin-left: 8px; }
 }
 .uyari { display: block; background: var(--uyari); padding: 12px 14px; border-radius: 12px; margin-bottom: 14px; text-decoration: none; }
 .uyari b { text-decoration: underline; }
+.kirliler { display: flex; align-items: center; gap: 16px; padding: 4px 14px; }
+.kirliler span { flex: 1; }
+.kirliler .sade { color: inherit; font-weight: 600; padding: 0; }
 
 .filtre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
 .filtre select { width: 100%; padding: 0 8px; }
@@ -60,6 +63,9 @@ main > button + button { margin-left: 8px; }
 .izgara a { display: grid; gap: 2px; text-decoration: none; }
 .izgara img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: #dfe5e2; margin-bottom: 6px; }
 .izgara span { font-weight: 600; }
+.izgara button { width: 100%; margin-top: 8px; }
+.izgara .kirli img { opacity: 0.45; }
+.izgara small b { color: #8a4b00; }
 .benekler { display: inline-flex; vertical-align: -1px; }
 .benekler i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid #0003; }
 .benekler i + i { margin-left: -5px; }

@@ -56,3 +56,12 @@ Durum: 25-28 otomatik testlerde geçiyor. Bu ekran Gemini kullanmıyor.
 26. Her mevsim ve yer için yeterince kombinim varsa "bir şey alma" diyor. Yalnızca iş görüşmesi eksikse günlük dolabımın yeterli olduğunu söylüyor.
 27. Tek parça yetmiyorsa nelerin eksik olduğunu yazıyor. Etek ve elbiseyi yalnızca dolabında olana öneriyor.
 28. Yalnızca benim dolabıma bakıyor. Önerdiği parçayı aynı renk, mevsim ve tarzla "Bunu alayım mı?" ekranında sorunca "al" diyor.
+
+# 2. adım, ikinci parça: "Kirlide"
+
+Durum: 29-32 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte.
+
+29. Bir parçayı kirliye atınca kombinde önerilmiyor, "Yıkandı" deyince geri dönüyor. "Hepsi yıkandı" bütün işaretleri tek seferde kaldırıyor.
+30. Temiz parça kalmadıysa "yok" demiyor, kirlide olanları yazıyor. Kirli olduğu için seçemediği parça varsa onu da yazıyor.
+31. Önerilen kombinin bir parçasını giymeden kirliye atarsam o kombin artık gösterilmiyor. Giydiğim kombin duruyor.
+32. Yalnızca kendi parçamı işaretleyebiliyorum. Kirlideki parça "Bunu alayım mı?" ve "Dolabımda ne eksik?" ekranlarında dolabımda sayılıyor.
