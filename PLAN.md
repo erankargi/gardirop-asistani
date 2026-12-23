@@ -1,6 +1,6 @@
 # Gardırop asistanı: proje planı
 
-**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü ve 2. adımın ilk parçası ("Bugün ne giysem?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
+**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü, 2. adımın ilk parçası ("Bugün ne giysem?") ve 3. adımın ilk parçası ("Bunu alayım mı?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
@@ -16,7 +16,6 @@
 | **Veritabanı ve fotoğraflar** | Supabase (PostgreSQL) | 500 MB veri, 1 GB dosya; 1 hafta kullanılmazsa durur |
 | **Hava durumu** | Open-Meteo | Denendi, anahtarsız çalıştı, 7 günlük tahmin veriyor. Ticari olmayan kullanım, günde 10.000 istekten az |
 | **Model** | Gemini 3.5 Flash-Lite, ücretsiz katman | 30 fotoğrafın 28'inde tür ve rengi doğru bildi. Sınırı günde 500 istek; 3.8 Flash'ta 20 olduğu için o elendi. Gönderilenleri Google kullanabilir, çalışanları görebilir |
-| **Embedding (3. adım)** | Gemini Embedding 2 | Görsel de kabul ediyor, ücretsiz katmanı var. Denenmedi |
 
 **Mobil uygulama yapılmayacak.** Ücretsiz Apple hesabıyla iPhone'a kurulan uygulama 7 günde bir yenilenmek zorunda, App Store ücretli. Backend ayrı olduğu için sonradan eklenebilir.
 
@@ -41,11 +40,11 @@
 |---|---|---|
 | **1** | Üç yolla parça ekleme, tanıma, dolabım, izleme kaydı; uygulama yayında | React, FastAPI, PostgreSQL, LLM, prompt, Docker, test |
 | **2** | Kombin önerisi, haftalık plan, unutulan parçalar, kirlide | SQL, LLM, hava durumu |
-| **3** | "Bunu alayım mı?", eksik parça, bu kombini bende kur | Embedding, pgvector |
+| **3** | "Bunu alayım mı?", eksik parça, bu kombini bende kur | LLM, SQL, kod kuralları |
 | **4** | Sohbetle kullanım | Fonksiyon çağırma, ajan |
 
 **Sonraya kalanlar:** bavul hazırlama, yıkama etiketi okuma, yüzü otomatik silme, MCP (Claude'dan dolaba ulaşma; ürün için şart değil).
-**Eklenmeyecekler:** LangGraph ve çoklu ajan (bu projede çözdükleri bir sorun yok), giyme başına maliyet.
+**Eklenmeyecekler:** LangGraph ve çoklu ajan (bu projede çözdükleri bir sorun yok), embedding ve pgvector (denendi, benzer parçayı ayıramadı; sonuç README'de), giyme başına maliyet.
 
 **Bitiş çizgisi 3. adım.** Oraya kadarki özellikler çalışınca proje CV'ye girer. 4. adım (sohbet) sonradan eklenir.
 
@@ -76,10 +75,11 @@
 ## Kurallar
 - **Giyme sayısı:** Ayna fotoğrafı "bugün giydim" diye kaydedilir. Galeri ve ekran görüntüsü sayıyı artırmaz.
 - **Kayıt tek dokunuş olmalı:** Akşam "bugün bunu mu giydin?" diye sorulur. Bildirimle mi yoksa uygulama açılınca mı sorulacağı seçilmedi; iPhone'da web bildirimi denenmedi.
-- **Aynı parça:** Asistan emin değilse sorar. İlk sürümde tür ve renge göre aday gösterir, benzerlik arama 3. adımda gelir.
+- **Aynı parça:** Asistan emin değilse sorar. Tür ve renge göre aday gösterir.
 - **Kombin:** Önce kod eler (hava, mevsim, kirlide, son giyilenler), yapay zekâ birleştirir, kod parçaların gerçekten dolapta olduğunu kontrol eder.
 - **Gizlilik:** Ayna fotoğrafını kullanıcı telefonda kendisi kırpar, bu adım atlanamaz. Yüz, oda ve arkadaki kişiler dışarıda kalır. Sadece kırpılmış hâli yüklenir, aslı telefonda kalır.
 - **Marka görselleri:** README'de ve herkese açık demoda kullanılmaz, orada kendi çektiğimiz fotoğraflar olur.
+- **Bunu alayım mı?** Kararı kurallar verir: aynı tür, yakın renk, ortak mevsim ve tarz varsa "bekle". Kurallar README'de.
 
 ## İzleme
 Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kullanıcının düzeltmesi. Gerçek kullanımda parçaların kaçının doğru tanındığı buradan görülür.
@@ -91,6 +91,7 @@ Tür ve renk 30, mevsim ve tarz 29 fotoğrafta denendi, sonuç README'de. Ayna f
 1. 2. adımın kalanı: kirlide, haftalık plan, unutulan parçalar.
 2. Kombin beğenilmediğinde nedenini sormak.
 3. Ayna fotoğrafı tanımayı ölçmek.
+4. 3. adımın kalanı: eksik parça, bu kombini bende kur.
 
 **Ertelendi:** yayına alma (`KABUL.md`, B bölümü).
 

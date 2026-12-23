@@ -36,6 +36,7 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
           Çıkış
         </button>
       </header>
+      {parcalar && !bos && <a className="ikinci ekle" href="#/ekle">Parça ekle</a>}
       {bekleyen.length > 0 && (
         <a className="uyari" href={`#/onay/${bekleyen[0].id}`}>
           {bekleyen.length} fotoğraf onayını bekliyor. <b>Devam et</b>
@@ -77,8 +78,14 @@ export default function Dolabim({ eposta, cikildi }: { eposta: string; cikildi: 
         ))}
       </ul>
       <nav className="sabit">
-        <a className={bos ? 'ana' : 'ikinci'} href="#/ekle">Parça ekle</a>
-        {!bos && <a className="ana" href="#/bugun">Bugün ne giysem?</a>}
+        {bos ? (
+          <a className="ana" href="#/ekle">Parça ekle</a>
+        ) : (
+          <>
+            <a className="ikinci" href="#/alayim">Bunu alayım mı?</a>
+            <a className="ana" href="#/bugun">Bugün ne giysem?</a>
+          </>
+        )}
       </nav>
     </main>
   )

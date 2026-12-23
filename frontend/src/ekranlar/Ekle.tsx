@@ -12,6 +12,17 @@ const KAYNAKLAR: { kaynak: Kaynak; ad: string; not: string }[] = [
 ]
 
 export default function Ekle() {
+  return <FotografSec baslik="Parça ekle" kaynaklar={KAYNAKLAR} />
+}
+
+interface SecimOzellikleri {
+  baslik: string
+  kaynaklar: { kaynak: Kaynak; ad: string; not: string }[]
+  aday?: boolean
+}
+
+/** Kaynağı seçtirir, kırptırır ve yükler. `aday`: almayı düşündüğü ürün. */
+export function FotografSec({ baslik, kaynaklar, aday = false }: SecimOzellikleri) {
   const [secim, setSecim] = useState<{ kaynak: Kaynak; url: string }>()
   useEffect(() => () => { if (secim) URL.revokeObjectURL(secim.url) }, [secim])
 
@@ -20,12 +31,12 @@ export default function Ekle() {
     if (dosya) setSecim({ kaynak, url: URL.createObjectURL(dosya) })
   }
 
-  if (secim) return <Kirp {...secim} vazgec={() => setSecim(undefined)} />
+  if (secim) return <Kirp {...secim} aday={aday} vazgec={() => setSecim(undefined)} />
   return (
     <main>
-      <Baslik>Parça ekle</Baslik>
+      <Baslik>{baslik}</Baslik>
       <div className="kaynaklar">
-        {KAYNAKLAR.map((k) => (
+        {kaynaklar.map((k) => (
           <label key={k.kaynak}>
             <b>{k.ad}</b>
             <span>{k.not}</span>
@@ -37,7 +48,7 @@ export default function Ekle() {
   )
 }
 
-function Kirp({ kaynak, url, vazgec }: { kaynak: Kaynak; url: string; vazgec: () => void }) {
+function Kirp({ kaynak, url, aday, vazgec }: { kaynak: Kaynak; url: string; aday: boolean; vazgec: () => void }) {
   const resim = useRef<HTMLImageElement>(null)
   const [alan, setAlan] = useState<PercentCrop>()
   const [hazir, setHazir] = useState(false)
@@ -50,8 +61,8 @@ function Kirp({ kaynak, url, vazgec }: { kaynak: Kaynak; url: string; vazgec: ()
     setBekliyor(true)
     setHata('')
     try {
-      const { id } = await api.yukle(await hazirla(resim.current!, kirp ? alan : undefined), kaynak, kirp)
-      window.location.hash = `/onay/${id}`
+      const { id } = await api.yukle(await hazirla(resim.current!, kirp ? alan : undefined), kaynak, kirp, aday)
+      window.location.hash = aday ? `/alayim/${id}` : `/onay/${id}`
     } catch (h) {
       setHata((h as Error).message)
       setBekliyor(false)

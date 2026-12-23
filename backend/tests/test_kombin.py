@@ -8,7 +8,8 @@ import pytest
 from app import gemini as g
 from app import hava as h
 from app.hava import HavaHatasi, havaci, ozetle
-from app.kombin import _bugun, ele, kontrol
+from app.kombin import bugun as bugunun_tarihi
+from app.kombin import ele, kontrol
 from app.main import app
 from app.veritabani import havuz
 
@@ -213,7 +214,7 @@ def test_16_dun_giyilen_ust_ve_alt_baskasi_varken_onerilmez(ben, dolap, kombin):
     ust, alt, ayakkabi, mont, gomlek = dolap
     with havuz.connection() as b:
         for p in (ust, alt, ayakkabi, mont):
-            b.execute("INSERT INTO giyme VALUES (%s, %s)", (p, _bugun() - timedelta(days=1)))
+            b.execute("INSERT INTO giyme VALUES (%s, %s)", (p, bugunun_tarihi() - timedelta(days=1)))
     kombin.cevaplar = [[gomlek, alt, ayakkabi, mont]]
     assert iste(ben).status_code == 200
     assert kombin.sorular[0][1] == sorted([alt, ayakkabi, mont, gomlek])  # tek alt o, listede kalır

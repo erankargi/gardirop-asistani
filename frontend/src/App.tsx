@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { api, ApiHatasi } from './api'
+import Alayim from './ekranlar/Alayim'
 import Bugun from './ekranlar/Bugun'
 import Detay from './ekranlar/Detay'
 import Dolabim from './ekranlar/Dolabim'
@@ -59,6 +60,7 @@ export default function App() {
   const cikildi = () => setOturum({ durum: 'yok' })
   const [, sayfa, no] = adres.split('/')
   if (sayfa === 'ekle') return <Ekle />
+  if (sayfa === 'alayim') return <Alayim key={no} fotografId={Number(no) || undefined} />
   if (sayfa === 'bugun') return <Bugun />
   if (sayfa === 'onay' && Number(no)) return <Onay key={no} fotografId={Number(no)} />
   if (sayfa === 'parca' && Number(no)) return <Detay key={no} id={Number(no)} />
