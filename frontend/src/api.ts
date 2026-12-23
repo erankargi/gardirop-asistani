@@ -53,6 +53,14 @@ export interface Cevap {
   uyum: { gorev: string; sayi: number }[]
 }
 
+export interface Eksik {
+  sonuc: 'al' | 'alma' | 'yetmez'
+  baslik: string
+  oneri: { ad: string; renkler: string[]; mevsimler: string[]; tarzlar: string[] } | null
+  nedenler: string[]
+  ornek: { baslik: string; parcalar: Benzer[] } | null
+}
+
 export class ApiHatasi extends Error {
   durum: number
   constructor(mesaj: string, durum: number) {
@@ -129,6 +137,7 @@ export const api = {
   onayla: (id: number, parcalar: Onaylanan[]) => istek<{ parcalar: number[] }>('POST', `/fotograflar/${id}/onayla`, { parcalar }),
   vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
   alayim: (o: Ozellikler) => istek<Cevap>('POST', '/alayim', yalnizOzellikler(o)),
+  eksik: () => istek<Eksik>('GET', '/eksik'),
   hava: () => istek<Hava>('GET', '/hava'),
   bugunku: () => istek<Kombin[]>('GET', '/kombinler/bugun'),
   /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin. */

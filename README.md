@@ -7,7 +7,7 @@ Hedeflenen iki soru:
 - **Bugün ne giysem?** Havaya ve gidilecek yere göre dolaptaki parçalardan kombin önerir.
 - **Bunu alayım mı?** Dolapta benzeri var mı bakar, "al" ya da "bekle" der.
 
-**Durum:** Parça ekleme, dolap, "Bugün ne giysem?" ve "Bunu alayım mı?" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi.
+**Durum:** Parça ekleme, dolap, "Bugün ne giysem?", "Bunu alayım mı?" ve "Dolabımda ne eksik?" kendi bilgisayarında çalışıyor, yayında değil. Otomatik testlerde Gemini'nin cevabı ve kıyafetin kesilmesi sahte; gerçek kesime gözle bakıldı, ölçülmedi. Gerçek Gemini'yle uygulama içinde iki ayna fotoğrafı denendi; iPhone'da Safari henüz denenmedi.
 
 ## Şu an ne yapıyor?
 
@@ -18,6 +18,7 @@ Hedeflenen iki soru:
 5. Dolaptaki parçayı sonradan düzeltebilir ya da silebilirsin.
 6. "Bugün ne giysem?" ekranında gideceğin yeri seçersin. Kod, İstanbul'un havasına ve yere uyan parçaları seçer (o tarzda parça yoksa en yakınını alıp bunu söyler); kombini Gemini kurar; kod sonucun kurallara uyduğunu kontrol eder. Kombini, kendi fotoğraflarından kesilen parçalar tek figüre giydirilmiş olarak görürsün. "Bunu giyiyorum" dersen giyme sayısı artar.
 7. "Bunu alayım mı?" ekranında ürünün görselini ya da kabinde çektiğin fotoğrafı verirsin. Gemini ürünü tanır, kod dolabınla karşılaştırıp "al" ya da "bekle" der ve nedenini yazar. Sorulan ürün, sen eklemeden dolaba girmez.
+8. "Dolabımda ne eksik?" ekranı, dolaba hangi tek parça girerse en çok işe yarayacağını söyler. Eksik yoksa "bir şey alma" der.
 
 "Al" ya da "bekle" kararını yapay zekâ değil, kurallar verir:
 
@@ -29,6 +30,13 @@ Hedeflenen iki soru:
 | Benzeri yok | Al |
 
 Beyaz, krem ve bej tek renk sayılır, mavi ile açık mavi de öyle.
+
+"Dolabımda ne eksik?" ekranında da yapay zekâ yok:
+
+- Üst, alt ve ayakkabıdan (ya da elbise ve ayakkabıdan) kurulabilecek bütün kombinler her mevsim ve yer için sayılır. İki farklı canlı renk birlikte sayılmaz. Kış için dolapta bir mont, ceket ya da yelek de olmalı.
+- Okul için 5, iş görüşmesi için 1, öbür yerler için 2 kombin yeterli sayılır. Kombin hiç yok değil de azsa öneri "şart değil" diye sunulur.
+- 14 parçalık hazır listeden bu eksikleri en çok kapatan önerilir. "Bunu alayım mı?" ekranının "bekle" diyeceği parça önerilmez.
+- Tek parça yetmiyorsa nelerin eksik olduğu yazılır. Tek eksik iş görüşmesiyse "günlük dolabın yeterli" denir. Etek ve elbise yalnızca dolabında olana önerilir.
 
 Figür şöyle hazırlanır: Gemini parçanın fotoğraftaki yerini söyler, bilgisayarda çalışan SAM 2.1 modeli kenarlarından keser, kod kesilenleri figüre yerleştirir. Fotoğrafta görünmeyen kumaş, görünen kısımdan tamamlanır: dizde biten pantolon uzatılır, elin ve telefonun kapattığı yer doldurulur, yalnızca mont aralığından görünen üst hazır bir kalıba oturtulur. Kesim bazen hatalı olur: elin yeri leke bırakabilir, kenar pürüzlü çıkabilir. Üst hiç kesilemezse düz rengiyle gösterilir ve ekranda yazar. Bu yüzden görsel fikir verir, üstündeki duruşu birebir göstermez. Görsel hazırlanırken ya da hazırlanamazsa yerinde parçaların türünü ve rengini gösteren bir çizim durur.
 
@@ -93,6 +101,16 @@ Uygulamaya eklendikten sonra 24 parçalık gerçek bir dolapla 10 kombin daha is
 
 - Zayıf yanı: siyah spor ayakkabıyı, ikisi de günlük giyildiği için siyah klasik ayakkabılara benzer saydı.
 - Fotoğrafların kendisini karşılaştırmak (Gemini Embedding 2) da denendi. 30 deneme fotoğrafı, aynı dolabın fotoğraflarından kesilmiş 26 parça görüntüsüyle karşılaştırıldı. Aynı türdekilerin ortanca benzerliği 0,58, farklı türdekilerin 0,56 çıktı; pembe bluza en yakın parça siyah tişört oldu. Bu yüzden benzerlik, onaylanan tür, renk, mevsim ve tarza göre bulunuyor.
+
+## "Dolabımda ne eksik?" denemesi
+
+Aynı dolapta yazın iş görüşmesi için hiç kombin kurulamadığını buldu ve gömlek önerdi. Gömlek eklenmiş gibi yeniden sorulunca "bir şey alma" dedi. Aynı dolabın parça çıkarılmış altı hâli de denendi: montlar çıkınca mont, ayakkabılar çıkınca spor ayakkabı önerdi. Bunlar puanlanmadı, sonuçlar repoda saklanmadı.
+
+Zayıf yanları:
+
+- Yalnızca dolaba eklenen parçaları bilir ve herkesin beş yere de gittiğini varsayar.
+- "Bunu alayım mı?" yalnızca sorulan ürüne bakar. Dolap yeterli olsa bile benzeri olmayan bir ürüne "al" diyebilir.
+- "Bugün ne giysem?" önce yere en uygun tarza baktığı ve renkleri Gemini'ye bıraktığı için kombin sayısı orada farklı çıkabilir.
 
 ## Denemeyi çalıştırma
 

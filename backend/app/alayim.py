@@ -7,8 +7,8 @@ from fastapi import APIRouter, HTTPException
 
 from .giris import Kullanici
 from .kiyafet import Ozellikler
-from .kombin import ROL, TARZLAR, birlestir, bugun
-from .veritabani import Db
+from .kombin import ROL, TARZLAR, Yer, birlestir, bugun
+from .veritabani import Baglanti, Db
 
 yol = APIRouter(prefix="/api/alayim")
 
@@ -47,19 +47,19 @@ def benzer_mi(aday: dict[str, Any], p: dict[str, Any]) -> bool:
     )
 
 
-def _durumlar(p: dict[str, Any]) -> set[tuple[str, str]]:
+def durumlar(p: dict[str, Any]) -> set[tuple[str, Yer]]:
     """Parçanın giyilebildiği (mevsim, yer) çiftleri; "Bugün ne giysem?" ile aynı tarz kuralı."""
     return {(m, yer) for m in p["mevsimler"] for yer, t in TARZLAR.items() if set(t) & set(p["tarzlar"])}
 
 
-def _renk_uyar(aday: dict[str, Any], p: dict[str, Any]) -> bool:
+def renk_uyar(aday: dict[str, Any], p: dict[str, Any]) -> bool:
     # Mavi pantolon kottur, her renkle giyilir.
     a, b = (_canli(x) - ({"mavi"} if x["tur"] == "pantolon" else set()) for x in (aday, p))
     return not a or not b or bool(a & b)
 
 
 def uyar_mi(aday: dict[str, Any], p: dict[str, Any]) -> bool:
-    return _renk_uyar(aday, p) and bool(_durumlar(aday) & _durumlar(p))
+    return renk_uyar(aday, p) and bool(durumlar(aday) & durumlar(p))
 
 
 def karar_ver(aday: dict[str, Any], dolap: list[dict[str, Any]]) -> dict[str, Any]:
@@ -72,9 +72,9 @@ def karar_ver(aday: dict[str, Any], dolap: list[dict[str, Any]]) -> dict[str, An
     uyanlar = {g: [p for p in dolap if ROL.get(p["tur"]) == g and uyar_mi(aday, p)] for g in gorevler}
     # Uyanların birbiriyle de giyilebilmesi gerekir: yazlık şort ile kışlık bot kombin olmaz.
     giyilir = any(
-        all(any(d in _durumlar(p) for p in uyanlar[g]) for g in secenek)
+        all(any(d in durumlar(p) for p in uyanlar[g]) for g in secenek)
         for secenek in GEREKEN[rol]
-        for d in _durumlar(aday)
+        for d in durumlar(aday)
     )
     # Dolapta hiç elbise yokken "0 elbise" yazmak bir şey anlatmaz.
     elbise_var = any(p["tur"] == "elbise" for p in dolap)
@@ -120,11 +120,8 @@ def karar_ver(aday: dict[str, Any], dolap: list[dict[str, Any]]) -> dict[str, An
     }
 
 
-@yol.post("")
-def sor(aday: Ozellikler, kullanici_id: Kullanici, b: Db) -> dict[str, Any]:
-    if aday.tur not in ROL:
-        raise HTTPException(422, "Parçanın türünü seçersen dolabınla karşılaştırabilirim.")
-    dolap = b.execute(
+def dolabi_oku(b: Baglanti, kullanici_id: int) -> list[dict[str, Any]]:
+    return b.execute(
         """SELECT p.id, p.tur, p.renkler, p.mevsimler, p.tarzlar, k.fotograf_id,
                   p.olusturuldu > now() - interval '30 days' AS yeni,
                   count(g.gun) AS giyme_sayisi,
@@ -136,6 +133,13 @@ def sor(aday: Ozellikler, kullanici_id: Kullanici, b: Db) -> dict[str, Any]:
            GROUP BY p.id, k.fotograf_id ORDER BY p.id DESC""",
         (bugun() - timedelta(days=30), kullanici_id),
     ).fetchall()
+
+
+@yol.post("")
+def sor(aday: Ozellikler, kullanici_id: Kullanici, b: Db) -> dict[str, Any]:
+    if aday.tur not in ROL:
+        raise HTTPException(422, "Parçanın türünü seçersen dolabınla karşılaştırabilirim.")
+    dolap = dolabi_oku(b, kullanici_id)
     if not dolap:
         raise HTTPException(409, "Dolabın boş, karşılaştıracak bir şey yok. Önce birkaç parça ekle.")
     return karar_ver(aday.model_dump(), dolap)

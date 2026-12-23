@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { fotografAdresi, kesimAdresi, type Benzer } from '../api'
 import { degistir, MEVSIMLER, RENKLER, TARZLAR, TURLER, type Ozellikler } from '../kiyafet'
 
 export function Benekler({ renkler }: { renkler: string[] }) {
@@ -65,4 +67,11 @@ export function Secenekler({ ad, not, secili, degerler, renkli, kapali, sec }: S
       ))}
     </div>
   )
+}
+
+/** Varsa kesilmiş hâli, yoksa fotoğrafın tamamı. */
+export function ParcaResmi({ parca }: { parca: Benzer }) {
+  const [kesikYok, setKesikYok] = useState(false)
+  if (kesikYok) return <img src={fotografAdresi(parca.fotograf_id)} alt="" />
+  return <img className="kesik" src={kesimAdresi(parca.id)} alt="" onError={() => setKesikYok(true)} />
 }

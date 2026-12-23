@@ -47,3 +47,12 @@ Durum: 20-24 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte.
 22. Dolabımda ürünle giyilecek uygun parça yoksa "bekle" diyor ve neyin eksik olduğunu yazıyor.
 23. Sorduğum ürün ben eklemeden dolabıma girmiyor, giyilmiş sayılmıyor. Kabindeki ayna fotoğrafını kırpmadan gönderemiyorum. Yeni bir ürün sorunca eskisinin görseli siliniyor.
 24. Yalnızca benim dolabıma bakıyor. Gemini cevap vermezse ya da yanılırsa bilgileri kendim giriyorum.
+
+# 3. adım, ikinci parça: "Dolabımda ne eksik?"
+
+Durum: 25-28 otomatik testlerde geçiyor. Bu ekran Gemini kullanmıyor.
+
+25. Dolabıma en çok işe yarayacak tek parçayı nedeniyle söylüyor: hangi mevsimde ve nereye giderken kombin kuramıyorum? Yanına giyeceğim parçalardan bir örnek gösteriyor.
+26. Her mevsim ve yer için yeterince kombinim varsa "bir şey alma" diyor. Yalnızca iş görüşmesi eksikse günlük dolabımın yeterli olduğunu söylüyor.
+27. Tek parça yetmiyorsa nelerin eksik olduğunu yazıyor. Etek ve elbiseyi yalnızca dolabında olana öneriyor.
+28. Yalnızca benim dolabıma bakıyor. Önerdiği parçayı aynı renk, mevsim ve tarzla "Bunu alayım mı?" ekranında sorunca "al" diyor.

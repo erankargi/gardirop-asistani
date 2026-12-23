@@ -88,4 +88,4 @@ app.dependency_overrides[kombinci] = lambda: sahte_kombin
 app.dependency_overrides[havaci] = lambda: sahte_hava
 
 if __name__ == "__main__":
-    uvicorn.run(app, port=8010, log_level="warning")
+    uvicorn.run(app, port=8031, log_level="warning")
