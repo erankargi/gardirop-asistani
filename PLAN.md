@@ -16,7 +16,6 @@
 | **Veritabanı ve fotoğraflar** | Supabase (PostgreSQL) | 500 MB veri, 1 GB dosya; 1 hafta kullanılmazsa durur |
 | **Hava durumu** | Open-Meteo | Denendi, anahtarsız çalıştı, 7 günlük tahmin veriyor. Ticari olmayan kullanım, günde 10.000 istekten az |
 | **Model** | Gemini 3.5 Flash-Lite, ücretsiz katman | 30 fotoğrafın 28'inde tür ve rengi doğru bildi. Sınırı günde 500 istek; 3.8 Flash'ta 20 olduğu için o elendi. Gönderilenleri Google kullanabilir, çalışanları görebilir |
-| **Embedding (3. adım)** | Gemini Embedding 2 | Görsel de kabul ediyor, ücretsiz. Denendi: benzer parçayı tek başına ayıramadı, sonuç README'de. Şu an kullanılmıyor |
 
 **Mobil uygulama yapılmayacak.** Ücretsiz Apple hesabıyla iPhone'a kurulan uygulama 7 günde bir yenilenmek zorunda, App Store ücretli. Backend ayrı olduğu için sonradan eklenebilir.
 
@@ -41,11 +40,11 @@
 |---|---|---|
 | **1** | Üç yolla parça ekleme, tanıma, dolabım, izleme kaydı; uygulama yayında | React, FastAPI, PostgreSQL, LLM, prompt, Docker, test |
 | **2** | Kombin önerisi, haftalık plan, unutulan parçalar, kirlide | SQL, LLM, hava durumu |
-| **3** | "Bunu alayım mı?", eksik parça, bu kombini bende kur | Embedding, pgvector |
+| **3** | "Bunu alayım mı?", eksik parça, bu kombini bende kur | LLM, SQL, kod kuralları |
 | **4** | Sohbetle kullanım | Fonksiyon çağırma, ajan |
 
 **Sonraya kalanlar:** bavul hazırlama, yıkama etiketi okuma, yüzü otomatik silme, MCP (Claude'dan dolaba ulaşma; ürün için şart değil).
-**Eklenmeyecekler:** LangGraph ve çoklu ajan (bu projede çözdükleri bir sorun yok), giyme başına maliyet.
+**Eklenmeyecekler:** LangGraph ve çoklu ajan (bu projede çözdükleri bir sorun yok), embedding ve pgvector (denendi, benzer parçayı ayıramadı; sonuç README'de), giyme başına maliyet.
 
 **Bitiş çizgisi 3. adım.** Oraya kadarki özellikler çalışınca proje CV'ye girer. 4. adım (sohbet) sonradan eklenir.
 
