@@ -49,7 +49,11 @@ Beyaz, krem ve bej tek renk sayılır, mavi ile açık mavi de öyle.
 - Karşılığı bulunamayan ve kirlide daha yakını olan parçalar da yazar.
 - Kesim, desen ve kumaş bilinmediği için bunlara bakılmaz. Puanlar elle seçildi, ölçülmedi.
 
-Figür şöyle hazırlanır: Gemini parçanın fotoğraftaki yerini söyler, bilgisayarda çalışan SAM 2.1 modeli kenarlarından keser, kod kesilenleri figüre yerleştirir. Fotoğrafta görünmeyen kumaş, görünen kısımdan tamamlanır: dizde biten pantolon uzatılır, elin ve telefonun kapattığı yer doldurulur, yalnızca mont aralığından görünen üst hazır bir kalıba oturtulur. Kesim bazen hatalı olur: elin yeri leke bırakabilir, kenar pürüzlü çıkabilir. Üst hiç kesilemezse düz rengiyle gösterilir ve ekranda yazar. Bu yüzden görsel fikir verir, üstündeki duruşu birebir göstermez. Görsel hazırlanırken ya da hazırlanamazsa yerinde parçaların türünü ve rengini gösteren bir çizim durur.
+Figür şöyle hazırlanır: Gemini parçanın fotoğraftaki yerini söyler, bilgisayarda çalışan SAM 2.1 modeli kenarlarından keser, kod kesilenleri figüre yerleştirir. Fotoğrafta görünmeyen kumaş, görünen kısımdan tamamlanır: dizde biten pantolon uzatılır, elin ve telefonun kapattığı yer doldurulur, yalnızca mont aralığından görünen üst hazır bir kalıba oturtulur. Montun gölgesinde kalmış açık renkli üstün rengi en aydınlık yerinden, orası da koyuysa kayıtlı renginden alınır.
+
+Ayna fotoğrafında kolun biri telefonu tutuyorsa giysinin öbür yarısı aynalanır; ortası, başın fotoğraftaki yerinden bulunur. Tek taraftaki logo ya da cep o zaman iki tarafta görünür. İki kol da kalkıksa ya da baş görünmüyorsa aynalanmaz, elin yeri leke bırakabilir.
+
+Üst hiç kesilemezse düz rengiyle gösterilir ve ekranda yazar. Görsel fikir verir, üstündeki duruşu birebir göstermez. Görsel hazırlanırken ya da hazırlanamazsa yerinde parçaların türünü ve rengini gösteren bir çizim durur.
 
 Gemini yoğunsa uygulama birkaç saniye arayla üç kez daha dener. Yine olmazsa fotoğraf kaybolmaz, bilgiler elle girilir. Tanıma ve parçanın yerini bulmak için seçilen görsel, kombin için uygun parçaların türü, rengi ve tarzı ile hava ve gidilecek yer Gemini'ye gider; ücretsiz katmanda Google bunları kullanabilir.
 

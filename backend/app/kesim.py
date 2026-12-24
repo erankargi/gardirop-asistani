@@ -266,6 +266,39 @@ def kes(resim: Image.Image, yerler: Yerler) -> dict[int, Image.Image]:
     return sonuc
 
 
+def saglam_yari(yerler: Yerler, no: int, en: float) -> tuple[float, bool] | None:
+    """Ayna fotoğrafında kolun biri telefonu tutuyorsa öbür yarı sağlamdır.
+
+    Gövdenin ortasını (kesimin eninin oranı olarak) ve sağlam yarının solda olup olmadığını verir.
+    `en`: kesimin eni, fotoğrafın binde kaçı. Telefon ya da baş görünmüyorsa, iki kol da kalkıksa
+    ya da kesim Gemini'nin kutusundan farklı çıktıysa None.
+    """
+    kutu = next((p.kutu for p in yerler.parcalar if p.no == no), None)
+    bas = next((e.kutu for e in yerler.engeller if e.ad == "baş"), None)
+    telefon = [e.kutu for e in yerler.engeller if e.ad == "telefon"]
+    if kutu is None or bas is None or not telefon:
+        return None
+    y0, x0, y1, x1 = kutu
+    eksen = (bas[1] + bas[3]) / 2
+    orta = (eksen - x0) / max(1, x1 - x0)
+    # Baş kenardaysa yandan çekilmiştir; eni tutmuyorsa kolun bir bölümü kesilememiştir.
+    if not 0.25 < orta < 0.75 or abs(en / max(1, x1 - x0) - 1) > 0.1:
+        return None
+    # Telefon çoğu zaman ortadadır, tarafı onu tutan el söyler. Aşağı sarkan el giysiyi kapatmaz.
+    eller = [
+        e.kutu
+        for e in yerler.engeller
+        if e.ad not in ("baş", "telefon")
+        and max(e.kutu[1], x0) < min(e.kutu[3], x1)
+        and (e.kutu[0] + e.kutu[2]) / 2 < y0 + 0.7 * (y1 - y0)
+    ]
+    sol = sag = False
+    for _, a, _, b in eller or telefon:
+        sol |= eksen - a > 0.2 * (b - a)
+        sag |= b - eksen > 0.2 * (b - a)
+    return (orta, sag) if sol != sag else None
+
+
 Kesici = Callable[[Image.Image, Yerler], dict[int, Image.Image]]
 
 

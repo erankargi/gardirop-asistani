@@ -113,7 +113,8 @@ def kesim(parca_id: int, kullanici_id: Kullanici, b: Db) -> Response:
     """Parçanın kapak fotoğrafından kesilmiş hâli. Burada kesilmez; kombin görseli hazırlanırken oluşur."""
     parca = tek(
         b,
-        """SELECT p.id, p.tur, p.renkler, f.dosya FROM parca p JOIN parca_kapak k ON k.parca_id = p.id
+        """SELECT p.id, p.tur, p.renkler, f.dosya, f.yerler
+           FROM parca p JOIN parca_kapak k ON k.parca_id = p.id
            JOIN fotograf f ON f.id = k.fotograf_id WHERE p.id = %s AND p.kullanici_id = %s""",
         (parca_id, kullanici_id),
     )

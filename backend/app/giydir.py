@@ -4,7 +4,7 @@ from typing import Any, NamedTuple
 
 import numpy as np
 import numpy.typing as npt
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageOps
 
 from .kesim import bolgeler
 
@@ -68,6 +68,38 @@ def _dalga(n: npt.NDArray[np.int64], boy: int) -> npt.NDArray[np.int64]:
     """0,1,..,boy-1,boy-1,..,1,0,0,1..: kumaş aynalanarak çoğalır, ek yeri belli olmaz."""
     k = n % (2 * boy)
     return np.where(k < boy, k, 2 * boy - 1 - k)
+
+
+def puruzsuz(i: Image.Image) -> Image.Image:
+    """Kesimin basamaklı kenarını düzeltir: modelin maskesi fotoğraftan çok daha küçük."""
+    a = np.asarray(i).copy()
+    kenar = np.clip((_yumusak(a[..., 3], 3) - 128) * 2.2 + 100, 0, 255)
+    a[..., 3] = np.where(a[..., 3] > 0, kenar, 0).astype(np.uint8)
+    return Image.fromarray(a)
+
+
+def aynala(i: Image.Image, orta: float, sol: bool) -> Image.Image:
+    """Sağlam yarıyı ortasından aynalar. `sol`: sağlam olan sol yarı."""
+    k = round(i.width * orta)
+    yari = i.crop((0, 0, k, i.height)) if sol else ImageOps.mirror(i.crop((k, 0, i.width, i.height)))
+    a = np.asarray(yari).copy()
+    # Öbür yarıdan ortada kalan ince şerit, açık yakanın içinde çizgi gibi görünür.
+    dolu = a[:, ::-1, 3] > 128
+    serit = np.where(dolu.all(1), a.shape[1], np.argmin(dolu, 1))
+    a[(serit < 0.25 * a.shape[1])[:, None] & (np.arange(a.shape[1])[::-1] <= serit[:, None]), 3] = 0
+    # Telefonun düz alt kenarı açık yakada köşe bırakır: açıklık aşağı doğru V gibi kapanır.
+    bosluk = np.where((a[..., 3] > 128).any(1), np.argmax(a[:, ::-1, 3] > 128, 1), 0)
+    bel = round(0.6 * i.height)
+    acik = np.nonzero(bosluk[:bel])[0]
+    if len(acik) and not bosluk[bel]:  # belde de açıksa önü boydan boya açıktır
+        son, g = int(acik[-1]), int(bosluk[acik[-1]])
+        for y in range(son + 1, min(i.height, son + 1 + 2 * g)):
+            a[y, a.shape[1] - round(g - (y - son) / 2) :, 3] = 0
+    yari = Image.fromarray(a)
+    tam = Image.new("RGBA", (2 * yari.width, i.height))
+    tam.paste(yari, (0, 0))
+    tam.paste(ImageOps.mirror(yari), (yari.width, 0))
+    return tam
 
 
 def _yaka(i: Image.Image) -> Image.Image:
@@ -149,10 +181,12 @@ def _uzat(i: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(sonuc, 0, 255).astype(np.uint8))
 
 
+ACIK = 200  # beyaz, krem ve açık mavinin parlaklığı bunun üstünde
+GOLGE = 60  # açık renkli kumaş kayıtlı renginden bu kadar koyuysa gölgede çekilmiştir
 DUZ = 4  # kumaş karesinde izin verilen parlaklık oynaması; üstünde fermuar ya da kıvrım çıkıyor
 
 
-def _kumas(i: Image.Image) -> Piksel | None:
+def _kumas(i: Image.Image, renk: str) -> Piksel | None:
     """Kesimdeki en büyük düz kumaş karesi: fermuarsız, yakasız. Gölgesi alınır ki çoğalınca leke yapmasın."""
     a = np.asarray(_boyla(i, boy=206))
     m = np.pad(np.cumsum(np.cumsum(a[..., 3] > 250, 0, np.int64), 1), ((1, 0), (1, 0)))
@@ -172,13 +206,24 @@ def _kumas(i: Image.Image) -> Piksel | None:
         return None
     _, y, x, boy = en_duz
     kare = a[y : y + boy, x : x + boy, :3].astype(np.float32)
-    duz = kare.mean((0, 1)) + (kare - _yumusak(kare, 10)) * 0.8
+    ton = kare.mean((0, 1))
+    beklenen = float(np.mean(ImageColor.getrgb(RENK_KODU.get(renk, "#000000"))))
+    # Beyaz ya da krem kumaş koyu çıktıysa montun gölgesindedir: aydınlık yerinin rengi alınır.
+    # Koyu renklerde bakılmaz; antrasit de "gri"dir, gölgede sanılmasın.
+    if a[a.shape[0] // 2 :, :, 3].max() > 250 and beklenen > ACIK and beklenen - ton.mean() > GOLGE:
+        alt = a[a.shape[0] // 2 :]  # yakada içteki tişört de görünebilir
+        kumas = alt[alt[..., 3] > 250][:, :3].astype(np.float32)
+        isik = kumas.mean(1)
+        ton = np.median(kumas[isik >= np.percentile(isik, 75)], 0)
+        if beklenen - ton.mean() > 1.5 * GOLGE:  # orası da gölgede: parçanın kayıtlı rengi kullanılır
+            return None
+    duz = ton + (kare - _yumusak(kare, 10)) * 0.8
     return np.clip(duz, 0, 255).astype(np.uint8)
 
 
 def _kalip(g: Giysi, montlu: bool) -> Konum:
     """Üstün tamamı görünmüyorsa hazır kalıbı parçanın kendi kumaşıyla, o da yoksa rengiyle doldurur."""
-    kumas = _kumas(g.kesim) if g.kesim else None
+    kumas = _kumas(g.kesim, g.renkler[0]) if g.kesim else None
     kalip = Image.new("L", (EN * C, BOY * C), 0)
     ciz = ImageDraw.Draw(kalip)
     kol = KISA_KOL if g.tur in ("tişört", "polo") else UZUN_KOL
