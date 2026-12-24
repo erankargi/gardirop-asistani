@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { api, ApiHatasi } from './api'
 import Alayim from './ekranlar/Alayim'
+import Benzet from './ekranlar/Benzet'
 import Bugun from './ekranlar/Bugun'
 import Detay from './ekranlar/Detay'
 import Dolabim from './ekranlar/Dolabim'
@@ -64,6 +65,7 @@ export default function App() {
   const [, sayfa, no] = adres.split('/')
   if (sayfa === 'ekle') return <Ekle />
   if (sayfa === 'alayim') return <Alayim key={no} fotografId={Number(no) || undefined} />
+  if (sayfa === 'benzet') return <Benzet key={no} fotografId={Number(no) || undefined} />
   if (sayfa === 'eksik') return <Eksik />
   if (sayfa === 'bugun') return <Bugun key={no} parcaId={Number(no) || undefined} />
   if (sayfa === 'hafta') return <Hafta />

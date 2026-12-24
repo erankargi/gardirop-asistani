@@ -165,7 +165,7 @@ dd { margin: 0; }
 .secili img { width: 56px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; }
 .yan { display: block; margin: 18px 0; text-align: center; color: var(--soluk); }
 .hepsi { width: 100%; margin-top: 14px; }
-p.yan { display: flex; justify-content: center; gap: 24px; }
+p.yan { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; }
 
 .gun { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px; margin-top: 12px; }
 .gun h2 { font-size: 18px; margin: 0; }
@@ -182,3 +182,13 @@ p.yan { display: flex; justify-content: center; gap: 24px; }
 .plan { flex-direction: column; }
 .plan p { margin: 0; }
 .gun .hava::first-letter { text-transform: uppercase; }
+
+.esler { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.esler li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 6px 14px 12px; }
+.esler li > label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.esler .sade { padding: 0; min-height: 44px; }
+.esler p, .esler .parca { grid-column: 1 / -1; margin: 0; }
+.esler .parca { border: 0; padding: 10px 0 0; }
+.esler .kapali { padding-bottom: 6px; }
+.yapisik { position: sticky; bottom: 16px; display: grid; gap: 8px; margin-top: 12px; }
+.yapisik p { margin: 0; }

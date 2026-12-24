@@ -1,6 +1,6 @@
 # Gardırop asistanı: proje planı
 
-**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü, 2. adım ("Bugün ne giysem?", "Kirlide", "Unutulan parçalar", "Haftalık plan") ve 3. adımın ilk iki parçası ("Bunu alayım mı?", "Dolabımda ne eksik?") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
+**Durum:** 1. adımın kendi bilgisayarında çalışan bölümü, 2. adım ("Bugün ne giysem?", "Kirlide", "Unutulan parçalar", "Haftalık plan") ve 3. adım ("Bunu alayım mı?", "Dolabımda ne eksik?", "Bu kombini bende kur") yazıldı. Yayına alma ertelendi (`KABUL.md`, B bölümü).
 
 > Dolabındakileri daha iyi kullanmanı sağlayan ve gereksiz alışverişi önleyen asistan.
 
@@ -81,6 +81,7 @@
 - **Marka görselleri:** README'de ve herkese açık demoda kullanılmaz, orada kendi çektiğimiz fotoğraflar olur.
 - **Bunu alayım mı?** Kararı kurallar verir: aynı tür, yakın renk, ortak mevsim ve tarz varsa "bekle". Kurallar README'de.
 - **Eksik parça:** Bunu da kurallar bulur, model kullanılmaz. Önerdiği parçaya "Bunu alayım mı?" ekranı da "al" der.
+- **Bu kombini bende kur:** Görseli Gemini tanır, en yakın parçayı kurallar bulur. Kurallar README'de.
 
 ## İzleme
 Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kullanıcının düzeltmesi. Gerçek kullanımda parçaların kaçının doğru tanındığı buradan görülür.
@@ -89,9 +90,8 @@ Gemini'ye giden her istek `model_istegi` tablosuna yazılır: süre, hata ve kul
 Tür ve renk 30, mevsim ve tarz 29 fotoğrafta denendi, sonuç README'de. Ayna fotoğrafı etiketlenmiş fotoğraflarla ölçülecek; rakam o zaman yazılacak.
 
 ## Sıradaki işler
-1. 3. adımın kalanı: bu kombini bende kur.
-2. Kombin beğenilmediğinde nedenini sormak.
-3. Ayna fotoğrafı tanımayı ölçmek.
+1. Kombin beğenilmediğinde nedenini sormak.
+2. Ayna fotoğrafı tanımayı ölçmek.
 
 **Ertelendi:** yayına alma (`KABUL.md`, B bölümü).
 

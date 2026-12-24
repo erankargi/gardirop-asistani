@@ -69,6 +69,20 @@ export interface Cevap {
   uyum: { gorev: string; sayi: number }[]
 }
 
+/** `parcalar` görseldekilerle aynı sırada. */
+export interface Benzet {
+  parcalar: {
+    kombine_girer: boolean
+    secili: boolean
+    bulunan: Benzer | null
+    notlar: string[]
+  }[]
+  kombin: Benzer[]
+  eklenen: string[]
+  eksik: string[]
+  mevsimler: string[]
+}
+
 export interface Eksik {
   sonuc: 'al' | 'alma' | 'yetmez'
   baslik: string
@@ -117,8 +131,10 @@ interface Gorsel {
 }
 const gorseller = new Map<string, Promise<Gorsel>>()
 
-async function gorselAl(id: number, yeniden: boolean): Promise<Gorsel> {
-  const yanit = await gonder('GET', `/kombinler/${id}/gorsel${yeniden ? '?yeniden=true' : ''}`)
+async function gorselAl(id: number | undefined, parcalar: number[], yeniden: boolean): Promise<Gorsel> {
+  const sorgu = new URLSearchParams(id ? [] : parcalar.map((p) => ['parca', String(p)]))
+  if (yeniden) sorgu.set('yeniden', 'true')
+  const yanit = await gonder('GET', `${id ? `/kombinler/${id}` : '/benzet'}/gorsel${String(sorgu) && `?${sorgu}`}`)
   return {
     resim: yanit.status === 204 ? null : await yanit.blob(),
     kesilemeyen: yanit.headers.get('X-Kesilemeyen')?.split(',').filter(Boolean).map(Number) ?? null,
@@ -155,6 +171,9 @@ export const api = {
   onayla: (id: number, parcalar: Onaylanan[]) => istek<{ parcalar: number[] }>('POST', `/fotograflar/${id}/onayla`, { parcalar }),
   vazgec: (id: number) => istek<void>('DELETE', `/fotograflar/${id}`),
   alayim: (o: Ozellikler) => istek<Cevap>('POST', '/alayim', yalnizOzellikler(o)),
+  /** `secili` verilmezse her görevden ilk parça alınır; `ekle` aynı görevdeki seçili parçanın yerine geçer. */
+  benzet: (parcalar: Ozellikler[], secili?: number[], ekle?: number) =>
+    istek<Benzet>('POST', '/benzet', { parcalar: parcalar.map(yalnizOzellikler), secili, ekle }),
   eksik: () => istek<Eksik>('GET', '/eksik'),
   yerler: (parca: number, hava?: HavaSinifi) =>
     istek<{ yerler: string[]; neden: string | null }>('GET', `/kombinler/yerler/${parca}${hava ? `?hava=${encodeURIComponent(hava)}` : ''}`),
@@ -168,11 +187,11 @@ export const api = {
   /** `yer` boşsa o günün planı kaldırılır; `yenile`: "Başka öner". */
   haftayiHazirla: (gunler: { gun: string; yer: string | null; yenile?: boolean }[]) =>
     istek<Hafta>('POST', '/hafta', { gunler }),
-  gorsel: (id: number, parcalar: Kombin['parcalar'], yeniden = false) => {
+  gorsel: (id: number | undefined, parcalar: Kombin['parcalar'], yeniden = false) => {
     // Ekran aynı anda iki kez açılırsa tek istek gider; Gemini'nin ücretsiz sınırı boşa harcanmaz.
     // Parça bu arada düzeltildiyse süren istek eski görseli getirir, yenisi istenir.
     const anahtar = JSON.stringify([id, yeniden, parcalar.map((p) => [p.id, p.tur, p.renkler, p.fotograf_id])])
-    const suren = gorseller.get(anahtar) ?? gorselAl(id, yeniden).finally(() => gorseller.delete(anahtar))
+    const suren = gorseller.get(anahtar) ?? gorselAl(id, parcalar.map((p) => p.id), yeniden).finally(() => gorseller.delete(anahtar))
     gorseller.set(anahtar, suren)
     return suren
   },
