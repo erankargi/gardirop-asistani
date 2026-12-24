@@ -49,7 +49,7 @@ Beyaz, krem ve bej tek renk sayılır, mavi ile açık mavi de öyle.
 - Karşılığı bulunamayan ve kirlide daha yakını olan parçalar da yazar.
 - Kesim, desen ve kumaş bilinmediği için bunlara bakılmaz. Puanlar elle seçildi, ölçülmedi.
 
-Figür şöyle hazırlanır: Gemini parçanın fotoğraftaki yerini söyler, bilgisayarda çalışan SAM 2.1 modeli kenarlarından keser, kod kesilenleri figüre yerleştirir. Fotoğrafta görünmeyen kumaş, görünen kısımdan tamamlanır: dizde biten pantolon uzatılır, elin ve telefonun kapattığı yer doldurulur, yalnızca mont aralığından görünen üst hazır bir kalıba oturtulur. Montun gölgesinde kalmış açık renkli üstün rengi en aydınlık yerinden, orası da koyuysa kayıtlı renginden alınır.
+Figür şöyle hazırlanır: Gemini parçanın fotoğraftaki yerini söyler, bilgisayarda çalışan SAM 2.1 modeli kenarlarından keser, kod kesilenleri figüre yerleştirir. Fotoğrafta görünmeyen kumaş, görünen kısımdan tamamlanır: dizde biten pantolon uzatılır, elin ve telefonun kapattığı yer doldurulur, yalnızca mont aralığından görünen üst hazır bir kalıba oturtulur. Ayakkabının önden görünen teki eşlenip paçaların altına yerleştirilir. Montun gölgesinde kalmış açık renkli üstün rengi en aydınlık yerinden, orası da koyuysa kayıtlı renginden alınır.
 
 Ayna fotoğrafında kolun biri telefonu tutuyorsa giysinin öbür yarısı aynalanır; ortası, başın fotoğraftaki yerinden bulunur. Tek taraftaki logo ya da cep o zaman iki tarafta görünür. İki kol da kalkıksa ya da baş görünmüyorsa aynalanmaz, elin yeri leke bırakabilir.
 

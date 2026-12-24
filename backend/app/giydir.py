@@ -6,7 +6,7 @@ import numpy as np
 import numpy.typing as npt
 from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageOps
 
-from .kesim import bolgeler
+from .kesim import Maske, bolgeler, daralt, genislet
 
 C = 3  # figür 320x620 birim, her birim 3 piksel
 EN, BOY, ORTA = 320, 620, 160
@@ -28,7 +28,7 @@ GOVDE = [(132, 104), (146, 114), (160, 117), (174, 114), (188, 104), (212, 113),
          (103, 306), (97, 134), (108, 113)]  # fmt: skip
 BOYUN = [(148, 70), (172, 70), (172, 98), (196, 108), (190, 130), (130, 130), (124, 108), (148, 98)]
 # Şort, etek ve elbisenin altında görünen bacaklar.
-BACAK = [((126, 156, 154, 134), (426, 426, 585, 585)), ((194, 164, 166, 186), (426, 426, 585, 585))]
+BACAK = [((126, 156, 154, 134), (426, 426, 578, 578)), ((194, 164, 166, 186), (426, 426, 578, 578))]
 UZUN_KOL = [(110, 113), (95, 124), (86, 146), (63, 284), (89, 290), (113, 180)]
 KISA_KOL = [(110, 113), (93, 124), (82, 146), (72, 194), (104, 202), (113, 164)]
 UZUN_ALTLAR = ("pantolon", "eşofman")
@@ -248,25 +248,90 @@ def _kalip(g: Giysi, montlu: bool) -> Konum:
     return zemin, (0, 0)
 
 
-def _ayakkabi(i: Image.Image) -> Konum:
+def _temiz_tek(i: Image.Image, bolge: Maske) -> Image.Image:
+    """Ayakkabının bir teki, kenarındaki ip ve paça kalıntısı gibi ince çıkıntılar olmadan."""
+    a = np.asarray(i).copy()
+    yer = np.asarray(Image.fromarray(bolge).resize(i.size, Image.Resampling.NEAREST))
+    m = genislet(yer, max(1, i.width // 100)) & (a[..., 3] > 128)
+    r = max(1, round(0.05 * float(np.ptp(np.nonzero(m)[1]))))
+    m = np.pad(m, r + 1)
+    acik = genislet(daralt(m, r), r + 1)[r + 1 : -r - 1, r + 1 : -r - 1]
+    if acik.any():
+        a[~acik, 3] = 0
+    a[~genislet(yer, max(1, i.width // 100)), 3] = 0
+    tek = puruzsuz(Image.fromarray(a))
+    return tek.crop(tek.getchannel("A").point(lambda v: 255 * (v > 128)).getbbox())
+
+
+def _tek(i: Image.Image) -> Image.Image | None:
+    """Çiftten figüre en uygun tek, burnu sola bakacak şekilde. Tekler ayrılamıyorsa None."""
     b = bolgeler(np.asarray(i.resize((120, 120)))[..., 3] > 128)
-    if len(b) > 1 and b[1].sum() < 0.4 * b[0].sum():  # öbür teki yarım kesilmiş: sağlam olan kalır
-        xs = np.nonzero(b[0].any(0))[0]
-        i = i.crop((int(xs[0]) * i.width // 120, 0, (int(xs[-1]) + 1) * i.width // 120, i.height))
-        i = i.crop(i.getchannel("A").getbbox())
-        b = b[:1]
-    if len(b) == 1 and i.width > 1.35 * i.height:  # fotoğrafta tek teki varsa eşi aynalanır
-        bir = _boyla(i, en=64)
-        cift = Image.new("RGBA", (142 * C, bir.height))
-        cift.paste(bir, (0, 0))
-        cift.paste(bir.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (142 * C - bir.width, 0))
-        i = cift
-    else:
+    b = [m for m in b if m.sum() >= 0.25 * b[0].sum()][:2]
+    if not b:
+        return None
+    if len(b) == 1 and 0.95 < i.width / i.height <= 1.35:  # önden çekilmiş, birbirine değen bir çift
+        return None
+
+    def dolu(m: Maske) -> float:
+        ys, xs = np.nonzero(m)
+        return float(m.sum() / ((np.ptp(ys) + 1) * (np.ptp(xs) + 1)))
+
+    saglam = [m for m in b if dolu(m) > 0.55] or b[:1]  # öbür teki yarım kesilmiş olabilir
+    tekler = [_temiz_tek(i, m) for m in saglam]
+    tek = min(tekler, key=lambda t: t.width / t.height)  # figür önden durduğu için önden görünen teki
+    a = np.asarray(tek)[..., 3] > 128
+    if tek.height < 8 or not a.any():  # kesimden geriye ayakkabı denecek bir şey kalmamış
+        return None
+    ust, alt = a[: tek.height // 2], a[tek.height // 2 :]
+    burun = float(np.nonzero(alt)[1].mean() - np.nonzero(ust)[1].mean())
+    return ImageOps.mirror(tek) if burun > 0 else tek
+
+
+def _tek_eni(tek: Image.Image) -> float:
+    return 64 if tek.width > 1.35 * tek.height else 46  # yandan görünen tek daha uzundur
+
+
+def _pacalar(alt: Konum | None) -> list[tuple[int, int]]:
+    """Ayakkabıların oturacağı iki yer: paçaların alt ucunun ortası. Pantolon yoksa mankenin bilekleri."""
+    bilekler = [(145 * C, 586 * C), (175 * C, 586 * C)]
+    if alt is None:
+        return bilekler
+    a = np.asarray(alt[0].getchannel("A")) > 128
+    h = a.shape[0]
+    satir = np.diff(np.pad(a[round(0.93 * h)].astype(int), 1))
+    araliklar = sorted(
+        zip(np.nonzero(satir > 0)[0], np.nonzero(satir < 0)[0], strict=True), key=lambda s: s[0] - s[1]
+    )
+    if not araliklar:
+        return bilekler
+    if len(araliklar) == 1 or np.diff(araliklar[1])[0] < 0.4 * np.diff(araliklar[0])[0]:
+        x0, x1 = araliklar[0]  # paçalar birbirine değiyor
+        araliklar = [(x0, (x0 + x1) // 2), ((x0 + x1) // 2, x1)]
+    yerler = []
+    for x0, x1 in sorted(araliklar[:2]):
+        son = int(np.nonzero(a[:, (x0 + x1) // 2])[0][-1])
+        yerler.append((int(x0 + x1) // 2 + alt[1][0], son + alt[1][1]))
+    return yerler
+
+
+def _ayakkabi(i: Image.Image, pacalar: list[tuple[int, int]]) -> Konum:
+    tek = _tek(i)
+    if tek is None:
         i = _boyla(i, en=134)
         if i.height > 80 * C:
             i = _boyla(i, boy=80)
-    boy = i.height / C
-    return _orta(i, min(604 - boy, 560))
+        boy = i.height / C
+        return _orta(i, min(604 - boy, 560))
+    tek = _boyla(tek, en=_tek_eni(tek))
+    # Üstü paçanın altında kalır; iki tek aynı zemine basar.
+    y = min(604 * C - tek.height, *(p[1] - 9 * C for p in pacalar))
+    katman = Image.new("RGBA", (EN * C, tek.height))
+    (sol, _), (sag, _) = pacalar
+    ust = np.asarray(tek)[: tek.height // 4, :, 3] > 128
+    pay = round(float(np.nonzero(ust)[1].mean()))  # burun dışa baktığı için bilek tekin ortasında değildir
+    katman.paste(tek, (min(sol - pay, ORTA * C - tek.width - C), 0))
+    katman.paste(ImageOps.mirror(tek), (max(sag + pay - tek.width, ORTA * C + C), 0))
+    return katman, (0, y)
 
 
 def _yarim(g: Giysi) -> bool:
@@ -277,6 +342,11 @@ def tek_basina(g: Giysi) -> Image.Image | None:
     """Listedeki küçük görsel. Yarım görünen parça, figürdeki gibi tamamlanır."""
     if g.kesim is None:
         return None
+    if g.tur == "ayakkabı" and (tek := _tek(g.kesim)):
+        cift = Image.new("RGBA", (round(2.12 * tek.width), tek.height))
+        cift.paste(tek, (0, 0))
+        cift.paste(ImageOps.mirror(tek), (cift.width - tek.width, 0))
+        return cift
     if g.tur in UZUN_ALTLAR and g.kesim.height < 1.5 * g.kesim.width:
         return _uzat(_bel(g.kesim))
     if not _yarim(g):
@@ -285,14 +355,14 @@ def tek_basina(g: Giysi) -> Image.Image | None:
     return kalip.crop(kalip.getchannel("A").getbbox())
 
 
-def _yerlestir(g: Giysi, montlu: bool) -> Konum | None:
+def _yerlestir(g: Giysi, montlu: bool, pacalar: list[tuple[int, int]]) -> Konum | None:
     i = g.kesim
     if _yarim(g):
         return _kalip(g, montlu)
     if i is None:
         return None
     if g.tur == "ayakkabı":
-        return _ayakkabi(i)
+        return _ayakkabi(i, pacalar)
     if g.tur == "şapka":
         return _orta(_boyla(i, en=64), 8)
     y, boy = YERI[g.tur]
@@ -344,8 +414,11 @@ def giydir(giysiler: list[Giysi]) -> Image.Image | None:
     if not turler <= set(SIRA) or "ayakkabı" not in turler or not turler & {*ALTLAR, "elbise"}:
         return None
     montlu = any(g.tur in KATMANLAR for g in giysiler)
+    pantolon = next((g for g in giysiler if g.tur in UZUN_ALTLAR), None)
+    pacalar = _pacalar(_yerlestir(pantolon, False, []) if pantolon else None)
     yerler = [
-        _yerlestir(g, montlu and g.tur in USTLER) for g in sorted(giysiler, key=lambda g: SIRA.index(g.tur))
+        _yerlestir(g, montlu and g.tur in USTLER, pacalar)
+        for g in sorted(giysiler, key=lambda g: SIRA.index(g.tur))
     ]
     sahne = Image.new("RGBA", (EN * C, BOY * C), "white")
     ciz = ImageDraw.Draw(sahne)

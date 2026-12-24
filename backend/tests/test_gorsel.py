@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app import ayar
 from app import kesim as kesim_modulu
@@ -235,6 +235,67 @@ def test_ust_uste_binen_yer(monkeypatch, sag, montta):
     mont = kes(Image.new("RGB", (256, 256), "red"), yerler)[0]
     assert (mont.getpixel((80, 100))[3] > 200) is montta
     assert mont.getpixel((20, 100))[3] > 200
+
+
+def ayakkabi_cifti(sol="red", sag="red"):
+    """Solda önden, sağda yandan görünen tek; soldakinin üstünde ince bir ip kalmış."""
+    cift = Image.new("RGBA", (400, 160))
+    ciz = ImageDraw.Draw(cift)
+    ciz.polygon([(40, 40), (110, 40), (90, 159), (0, 159)], fill=sol)  # burnu sola bakıyor
+    ciz.line([(75, 0), (75, 40)], fill=sol, width=3)
+    ciz.rectangle([200, 80, 399, 159], fill=sag)
+    return cift
+
+
+def test_ayakkabida_onden_gorunen_tek_eslenir():
+    tam = tek_basina(Giysi("ayakkabı", ["kırmızı"], ayakkabi_cifti(sag="blue")))
+    a = np.asarray(tam).astype(int)
+    assert (a[a[..., 3] > 200][:, 2] < 60).all()  # yandan görünen mavi tek kullanılmadı
+    assert np.abs(a[..., 3] - a[:, ::-1, 3]).max() < 10  # iki tek birbirinin eşi
+    assert tam.height < 130  # ip silindi
+    alt, ust = (np.nonzero(s[:, : tam.width // 2, 3] > 128)[1].mean() for s in (a[-20:], a[:20]))
+    assert alt < ust  # burunlar dışa bakıyor
+
+
+def test_yarim_kesilmis_tek_yerine_saglam_olan_kullanilir():
+    cift = ayakkabi_cifti(sol="blue")
+    for y in range(40, 160, 14):
+        cift.paste((0, 0, 0, 0), (0, y, 120, y + 8))
+    a = np.asarray(tek_basina(Giysi("ayakkabı", ["kırmızı"], cift)))
+    assert (a[a[..., 3] > 200][:, 2] < 60).all()
+
+
+def test_ayakkabi_pacalarin_altina_oturur():
+    """Pantolonun paçaları ortada değilse ve biri kısaysa da ayakkabıyla arasında boşluk kalmaz."""
+    alt = Image.new("RGBA", (300, 600))
+    ImageDraw.Draw(alt).rectangle([0, 0, 299, 200], fill="blue")
+    ImageDraw.Draw(alt).rectangle([0, 200, 100, 599], fill="blue")
+    ImageDraw.Draw(alt).rectangle([180, 200, 280, 580], fill="blue")
+    pantolon = Giysi("pantolon", ["mavi"], alt)
+    ust = Giysi("tişört", ["yeşil"], None)
+    a = np.asarray(giydir([ust, pantolon, Giysi("ayakkabı", ["kırmızı"], ayakkabi_cifti())])).astype(int)
+    mavi = (a[..., 2] > 200) & (a[..., 0] < 60)
+    kirmizi = (a[..., 0] > 200) & (a[..., 2] < 60)
+    satir = np.nonzero(mavi.any(1))[0][-1] - 60
+    xs = np.nonzero(mavi[satir])[0]
+    bol = int(np.argmax(np.diff(xs)))
+    for paca in (xs[: bol + 1], xs[bol + 1 :]):
+        x = int(paca.mean())
+        son = np.nonzero(mavi[:, x])[0][-1]
+        assert kirmizi[son + 12 : son + 30, x].all()
+
+
+def test_birbirine_degen_cift_oldugu_gibi_kalir():
+    cift = Image.new("RGBA", (240, 200), "red")
+    assert tek_basina(Giysi("ayakkabı", ["kırmızı"], cift)) is cift
+
+
+@pytest.mark.parametrize("boyut", [(3, 3), (60, 2), (2, 60)])
+def test_kirinti_kadar_ayakkabi_gorseli_bozmaz(boyut):
+    ayak = Giysi("ayakkabı", ["kırmızı"], Image.new("RGBA", boyut, "red"))
+    pantolon = Giysi("pantolon", ["mavi"], Image.new("RGBA", (300, 600), "blue"))
+    assert giydir([Giysi("tişört", ["yeşil"], None), pantolon, ayak]) is not None
+    assert tek_basina(ayak) is not None
 
 
 def test_kumas_ornegine_fermuar_girmez():
