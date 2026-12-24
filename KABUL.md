@@ -59,7 +59,7 @@ Durum: 25-28 otomatik testlerde geçiyor. Bu ekran Gemini kullanmıyor.
 
 # 2. adım, ikinci parça: "Kirlide"
 
-Durum: 29-32 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte.
+Durum: 29-32 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle 2 kombin istendi; sonuç README'de.
 
 29. Bir parçayı kirliye atınca kombinde önerilmiyor, "Yıkandı" deyince geri dönüyor. "Hepsi yıkandı" bütün işaretleri tek seferde kaldırıyor.
 30. Temiz parça kalmadıysa "yok" demiyor, kirlide olanları yazıyor. Kirli olduğu için seçemediği parça varsa onu da yazıyor.
@@ -68,7 +68,7 @@ Durum: 29-32 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte.
 
 # 2. adım, üçüncü parça: "Unutulan parçalar"
 
-Durum: 33-35 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumunun cevabı sahte.
+Durum: 33-35 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumunun cevabı sahte. Gerçek Gemini'yle 3 kombin istendi; sonuç README'de.
 
 33. Mevsimi olduğu hâlde en az 30 gündür giydiğimi kaydetmediğim parçaları gösteriyor, en uzun süredir bekleyen başta. Bugünün havasına uymayan ve kirlide olan parça çıkmıyor. Yalnızca benim dolabıma bakıyor.
 34. "Bununla kombin öner" deyince o parça kombinde mutlaka oluyor. Yalnızca o parçayla kombin kurulabilecek yerleri soruyor; hiç yoksa nedenini baştan yazıyor. Başka kombin kalmadıysa Gemini'ye sormadan söylüyor.
@@ -76,7 +76,7 @@ Durum: 33-35 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumu
 
 # 2. adım, dördüncü parça: "Haftalık plan"
 
-Durum: 36-40 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumunun cevabı sahte. Gerçek Gemini'yle henüz denenmedi.
+Durum: 36-40 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumunun cevabı sahte. Gerçek Gemini'yle bir kez denendi; sonuç README'de.
 
 36. Yarından başlayarak 5 günden istediklerime yer seçiyorum. Hepsi Gemini'ye tek istekle soruluyor, her günün kendi hava tahminine bakılıyor. Sayfa kapanınca plan kaybolmuyor ve yalnızca ben görüyorum.
 37. Kurala uymayan gün bir kez daha soruluyor. Üst, alt ya da elbise art arda iki gün, aynı kombin iki ayrı gün geliyorsa ve dolapta başkası varsa o gün de yeniden soruluyor. Tekrar yine kalırsa o günün altında yazıyor. Bugün giydiğim ya da bugün için önerilen, yarının planında hesaba katılıyor.
@@ -86,7 +86,7 @@ Durum: 36-40 otomatik testlerde geçiyor, bu testlerde Gemini'nin ve hava durumu
 
 # 3. adım, üçüncü parça: "Bu kombini bende kur"
 
-Durum: 41-44 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle henüz denenmedi.
+Durum: 41-44 otomatik testlerde geçiyor, bu testlerde Gemini'nin cevabı sahte. Gerçek Gemini'yle bir kez denendi; sonuç README'de.
 
 41. Beğendiğim kombinin görselini verince her parçanın dolabımdaki en yakınını buluyor, tek figürde gösteriyor ve neyin farklı olduğunu yazıyor. Seçtiği parçaların hepsi aynı mevsimde giyilebiliyor; daha yakını bu yüzden seçilmediyse söylüyor.
 42. Dolabımda karşılığı olmayan parçayı söylüyor. Kirlideki parçayı seçmiyor ama daha yakınsa yazıyor. Görselde olmayan ayakkabı gibi gerekli parçayı kendisi ekleyip bunu belirtiyor.

@@ -20,8 +20,8 @@ Hedeflenen iki soru:
 7. "Bunu alayım mı?" ekranında ürünün görselini ya da kabinde çektiğin fotoğrafı verirsin. Gemini ürünü tanır, kod dolabınla karşılaştırıp "al" ya da "bekle" der ve nedenini yazar. Sorulan ürün, sen eklemeden dolaba girmez.
 8. "Dolabımda ne eksik?" ekranı, dolaba hangi tek parça girerse en çok işe yarayacağını söyler. Eksik yoksa "bir şey alma" der.
 9. "Unutulan parçalar" ekranı, bugünün havasında giyebileceğin ama en az 30 gündür giydiğini kaydetmediğin parçaları hatırlatır. Yalnızca parçanın giyilebileceği mevsimin günleri sayılır; mont, yazın giyilmedi diye unutulmuş sayılmaz. Geçmiş günlerin gerçek havası saklanmadığı için burada aya bakılır.
-10. "Haftalık plan" ekranında önümüzdeki 5 gün için gideceğin yerleri seçersin; o günlerin hava tahminine göre kombinler Gemini'ye tek istekle kurdurulur. Kod her günü kurallara göre denetler; kurala uymayan ya da kaçınılabilecek tekrar olan günleri bir kez daha sorar. Tekrar yine kalırsa bunu ekranda yazar. Bu özellik gerçek Gemini'yle henüz denenmedi. Günü gelen kombin "Bugün ne giysem?"de çıkar.
-11. "Bu kombini bende kur" ekranında beğendiğin kombinin görselini verirsin. Gemini görseldeki parçaları tanır, kod her birinin dolabındaki en yakınını bulur ve neyin farklı olduğunu yazar. Bu ekran gerçek Gemini'yle henüz denenmedi. Görsel dolaba eklenmez.
+10. "Haftalık plan" ekranında önümüzdeki 5 gün için gideceğin yerleri seçersin; o günlerin hava tahminine göre kombinler Gemini'ye tek istekle kurdurulur. Kod her günü kurallara göre denetler; kurala uymayan ya da kaçınılabilecek tekrar olan günleri bir kez daha sorar. Tekrar yine kalırsa bunu ekranda yazar. Günü gelen kombin "Bugün ne giysem?"de çıkar.
+11. "Bu kombini bende kur" ekranında beğendiğin kombinin görselini verirsin. Gemini görseldeki parçaları tanır, kod her birinin dolabındaki en yakınını bulur ve neyin farklı olduğunu yazar. Görsel dolaba eklenmez.
 
 "Al" ya da "bekle" kararını yapay zekâ değil, kurallar verir:
 
@@ -122,6 +122,16 @@ Zayıf yanları:
 - Yalnızca dolaba eklenen parçaları bilir ve herkesin beş yere de gittiğini varsayar.
 - "Bunu alayım mı?" yalnızca sorulan ürüne bakar. Dolap yeterli olsa bile benzeri olmayan bir ürüne "al" diyebilir.
 - "Bugün ne giysem?" önce yere en uygun tarza baktığı ve renkleri Gemini'ye bıraktığı için kombin sayısı orada farklı çıkabilir.
+
+## Haftalık plan ve "Bu kombini bende kur" denemesi
+
+24 parçalık gerçek dolabın bir kopyasında, gerçek Gemini ve gerçek hava tahminiyle birer kez denendi. Kombinleri kimse puanlamadı, cevaplar repoda saklanmadı.
+
+- **Haftalık plan:** 5 günün kombini tek istekle geldi, hepsi ilk cevapta kurallara uydu. Üst ve alt art arda iki gün tekrar etmedi. Beş gün de soğuktu, başka havada denenmedi.
+- **Kirlide ve unutulan parçalar:** İstenen 5 kombinde kirlideki hiçbir parça seçilmedi, istenen parça hep kombindeydi.
+- **Bu kombini bende kur:** Dolaptaki parçaların göründüğü 6 görsel soruldu. Görseldeki parçalara karşılık seçilen 23 parçanın 17'si görseldeki parçanın kendisiydi, 6'sı aynı türde ve aynı ya da yakın renkte bir başkası. Dolapta birbirine benzeyen iki siyah mont varsa hangisi olduğunu ayırt edemiyor.
+
+Bu kolay bir denemeydi: aynı görseller parçalar dolaba eklenirken de kullanılmıştı. Dolapta olmayan kıyafetlerin göründüğü bir görsel henüz denenmedi.
 
 ## Denemeyi çalıştırma
 
