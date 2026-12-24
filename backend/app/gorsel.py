@@ -11,10 +11,10 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from PIL import Image
 
 from . import ayar
-from .gemini import AsistanHatasi, YerBulucu, yeniden_dene, yer_bulucu
+from .gemini import AsistanHatasi, YerBulucu, Yerler, yeniden_dene, yer_bulucu
 from .giris import Kullanici
-from .giydir import Giysi, giydir
-from .kesim import Kesici, kesici
+from .giydir import DAR, KATMANLAR, USTLER, Giysi, aynala, giydir, puruzsuz
+from .kesim import Kesici, kesici, saglam_yari
 from .veritabani import Baglanti, havuz, tek
 
 yol = APIRouter(prefix="/api/kombinler")
@@ -107,12 +107,20 @@ def webp(resim: Image.Image, basliklar: dict[str, str]) -> Response:
 
 
 def giysi_oku(p: dict[str, Any]) -> Giysi:
-    """`p`: parçanın id, tur ve renkler alanları ile fotoğrafının dosya adı."""
+    """`p`: parçanın id, tur ve renkler alanları ile fotoğrafının dosya adı ve yerler alanı."""
     kesim = _kesim_yolu(p["dosya"], p["id"])
     if not kesim.exists():
         return Giysi(p["tur"], p["renkler"], None)
     with Image.open(kesim) as acik:
-        return Giysi(p["tur"], p["renkler"], acik.convert("RGBA"))
+        resim = puruzsuz(acik.convert("RGBA"))
+    if p["yerler"] and p["tur"] in (*USTLER, *KATMANLAR) and resim.width >= DAR * resim.height:
+        with Image.open(ayar.FOTOGRAF_KLASORU / p["dosya"]) as foto:
+            en = resim.width * 1000 / foto.width
+        yari = saglam_yari(Yerler.model_validate(p["yerler"]), p["id"], en)
+        tam = aynala(resim, *yari) if yari else resim
+        if tam.width >= DAR * tam.height:
+            resim = tam
+    return Giysi(p["tur"], p["renkler"], resim)
 
 
 def figur(
@@ -141,7 +149,14 @@ def figur(
     except AsistanHatasi:
         # Kesilen fotoğraflar kayıtlı kaldı; yeniden denenince yalnızca eksikler sorulur.
         raise HTTPException(503, "Fotoğraflı görünüm şimdi hazırlanamadı.") from None
-    giysiler = {p["id"]: giysi_oku(p) for p in parcalar}
+    with havuz.connection() as b:  # yerler az önce bulunmuş olabilir, bu yüzden burada okunur
+        yerler = {
+            f["id"]: f["yerler"]
+            for f in b.execute(
+                "SELECT id, yerler FROM fotograf WHERE id = ANY (%s)", ([p["fotograf_id"] for p in parcalar],)
+            )
+        }
+    giysiler = {p["id"]: giysi_oku({**p, "yerler": yerler.get(p["fotograf_id"])}) for p in parcalar}
     kesilemeyen = ",".join(str(n) for n, g in giysiler.items() if g.kesim is None)
     # Parça düzeltilince görsel de değişir, bu yüzden tarayıcıda saklanmaz.
     basliklar = {"Cache-Control": "no-store", "X-Kesilemeyen": kesilemeyen}

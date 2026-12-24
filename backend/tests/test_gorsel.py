@@ -11,8 +11,8 @@ from PIL import Image
 from app import ayar
 from app import kesim as kesim_modulu
 from app.gemini import AsistanHatasi, Yerler, yer_bulucu
-from app.giydir import ALTLAR, RENK_KODU, SIRA, YERI, Giysi, giydir, tek_basina
-from app.kesim import daralt, genislet, kes, kesici
+from app.giydir import ALTLAR, RENK_KODU, SIRA, YERI, Giysi, aynala, giydir, puruzsuz, tek_basina
+from app.kesim import daralt, genislet, kes, kesici, saglam_yari
 from app.kiyafet import Renk
 from app.main import app
 from app.veritabani import havuz
@@ -252,6 +252,113 @@ def test_yarim_gorunen_ust_listede_tam_gorunur():
     assert tek_basina(Giysi("uzun kollu", ["kırmızı"], tam)) is tam
     assert tek_basina(Giysi("pantolon", ["kırmızı"], serit)) is serit
     assert tek_basina(Giysi("uzun kollu", ["kırmızı"], None)) is None
+
+
+def yerler_kur(*engeller):
+    return Yerler.model_validate(
+        {
+            "parcalar": [{"no": 3, "kutu": [0, 100, 600, 900], "noktalar": []}],
+            "engeller": [{"ad": ad, "kutu": kutu, "noktalar": []} for ad, kutu in engeller],
+        }
+    )
+
+
+BAS = ("baş", [0, 400, 50, 500])  # ortası 450: kesimin eninin 0.4375'i
+SOL_EL, SAG_EL = ("el", [100, 200, 250, 350]), ("el", [100, 520, 250, 650])
+TELEFON = ("telefon", [30, 400, 200, 500])  # yüzün tam önünde: tarafı belli etmez
+
+
+@pytest.mark.parametrize(
+    ("engeller", "beklenen"),
+    [
+        ([BAS, SAG_EL, TELEFON], (0.4375, True)),
+        ([BAS, SOL_EL, TELEFON], (0.4375, False)),
+        ([BAS, ("telefon", [30, 500, 200, 600])], (0.4375, True)),  # el bulunmadı, telefon yeter
+        ([BAS, SAG_EL, TELEFON, ("el", [500, 100, 640, 180])], (0.4375, True)),  # öbür kol inik
+        ([BAS, SOL_EL, SAG_EL, TELEFON], None),  # iki kol da kalkık
+        ([BAS, SAG_EL], None),  # telefon yok: uzun paltoda sarkan el de böyle görünür
+        ([BAS], None),
+        ([SAG_EL, TELEFON], None),  # baş görünmüyor, orta bilinmiyor
+        ([("baş", [0, 100, 50, 200]), SAG_EL, TELEFON], None),  # baş kenarda: ortaya güvenilmez
+    ],
+)
+def test_telefon_tutmayan_yari_bulunur(engeller, beklenen):
+    assert saglam_yari(yerler_kur(*engeller), 3, 790) == beklenen
+    assert saglam_yari(yerler_kur(*engeller), 4, 790) is None
+    assert saglam_yari(yerler_kur(*engeller), 3, 600) is None  # kolun bir bölümü kesilememiş
+
+
+@pytest.mark.parametrize("sol", [True, False])
+def test_saglam_yari_aynalanir(sol):
+    mont = Image.new("RGBA", (200, 100), "blue")
+    mont.paste("red", (0, 0, 80, 100) if sol else (80, 0, 200, 100))
+    tam = aynala(mont, 0.4, sol)
+    assert tam.size == ((160 if sol else 240), 100)
+    a = np.asarray(tam)
+    assert (a[..., :3] == [255, 0, 0]).all() and (a == a[:, ::-1]).all()
+
+
+def test_aynalanan_acik_yakada_serit_kalmaz():
+    mont = Image.new("RGBA", (200, 100), "red")
+    mont.paste((0, 0, 0, 0), (60, 96, 200, 100))  # etek ucu düz değil
+    mont.paste((0, 0, 0, 0), (40, 0, 76, 50))  # üstte yaka açık; 76-80 arası öbür yarıdan kalan şerit
+    a = np.asarray(aynala(mont, 0.4, True))[..., 3]
+    assert (a[:50, 40:120] == 0).all() and (a[:50, :40] == 255).all()
+    en = (a[50:96] == 0).sum(1)  # açıklık aşağıda köşeli bitmez, daralarak kapanır
+    assert en[0] >= 70 and (np.diff(en) <= 0).all() and en[-1] < 40
+
+
+def test_19_kolu_telefondaki_mont_aynalanir(ben, yer):
+    """Daha önce kesilmiş parçada da çalışır, yeni bir Gemini isteği gerekmez."""
+    [mont] = ekle(ben)
+    with havuz.connection() as b:
+        foto = b.execute(
+            "SELECT f.id, f.dosya FROM fotograf f JOIN parca_fotograf pf ON pf.fotograf_id = f.id"
+            " WHERE pf.parca_id = %s",
+            (mont,),
+        ).fetchone()
+        yerler = yerler_kur(BAS, SAG_EL, TELEFON)
+        yerler.parcalar[0].no = mont
+        b.execute(
+            "UPDATE fotograf SET yerler = %s::jsonb WHERE id = %s", (yerler.model_dump_json(), foto["id"])
+        )
+    with Image.open(ayar.FOTOGRAF_KLASORU / foto["dosya"]) as acik:
+        en = round(acik.width * 0.8)  # kutunun eni binde 800
+    kesim = Image.new("RGBA", (en, en), "red")
+    kesim.paste("blue", (round(en * 0.45), 0, en, en))
+    kesim.save(ayar.FOTOGRAF_KLASORU / f"{Path(foto['dosya']).stem}-{mont}.webp", lossless=True)
+    resim = Image.open(io.BytesIO(ben.get(f"/api/parcalar/{mont}/kesim").content)).convert("RGB")
+    assert resim.width == 2 * round(en * 0.4375)
+    assert np.asarray(resim)[en // 2, 10:-10, 2].max() < 60
+    assert yer.sorulan == []
+
+
+def test_basamakli_kenar_duzelir_ici_ve_boyu_degismez():
+    a = np.zeros((200, 200, 4), np.uint8)
+    for y in range(200):
+        a[y, : 90 + (y // 5 % 2) * 4] = (200, 0, 0, 255)  # 4 piksellik basamaklar
+    b = np.asarray(puruzsuz(Image.fromarray(a)))
+    en = lambda x: (x[20:180, :, 3] > 128).sum(1)  # noqa: E731
+    assert np.ptp(en(b)) < np.ptp(en(a)) and b.shape == a.shape and (b[20:180, :80, 3] == 255).all()
+
+
+@pytest.mark.parametrize(
+    ("renk", "kumas", "acik", "beklenen"),
+    [
+        ("krem", 120, 215, (200, 230)),  # gölgede çekilmiş: aydınlık yerinin rengi alınır
+        ("siyah", 40, 90, (30, 50)),  # koyu parça açılmaz
+        ("gri", 60, 70, (50, 70)),  # antrasit de "gri"dir: açık griye çevrilmez
+        ("beyaz", 90, 110, (250, 255)),  # aydınlık yeri de gölgede: kayıtlı renk
+    ],
+)
+def test_golgede_kalan_kumas_kendi_rengine_gelir(renk, kumas, acik, beklenen):
+    serit = Image.new("RGBA", (100, 400), (kumas,) * 3)
+    serit.paste((acik,) * 3, (0, 260, 100, 400))
+    for y in range(260, 400, 6):  # aydınlık yer kıvrımlı: düz kumaş örneği koyu yerden seçilir
+        serit.paste((acik - 40,) * 3, (0, y, 100, y + 1))
+    ust = np.asarray(tek_basina(Giysi("sweatshirt", [renk], serit)).convert("RGB"))
+    y, x = ust.shape[0] // 2, ust.shape[1] // 2
+    assert beklenen[0] <= ust[y - 30 : y + 30, x - 30 : x + 30].mean() <= beklenen[1]
 
 
 def test_genislet_ve_daralt():
