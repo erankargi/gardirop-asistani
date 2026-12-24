@@ -1,3 +1,5 @@
+import type { Hava } from './api'
+
 // Listeler backend/app/kiyafet.py ile aynı olmalı; backend testi bunu kontrol eder.
 export const TURLER = [
   'tişört', 'polo', 'gömlek', 'uzun kollu', 'sweatshirt', 'ceket', 'yelek', 'mont',
@@ -26,6 +28,16 @@ export const adi = (p: Pick<Ozellikler, 'tur' | 'renkler'>) => `${p.renkler.join
 /** "3 Kasım 2026" */
 export const gunYaz = (g: string) =>
   new Date(`${g}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** "25 Aralık Cuma" */
+export const gunAdi = (g: string) =>
+  new Date(`${g}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })
+
+/** "hissedilen 6° ile 11° arası, yağmur bekleniyor." */
+export const havaYaz = (h: Hava) => {
+  const derece = h.en_dusuk === h.en_yuksek ? `${h.en_dusuk}°` : `${h.en_dusuk}° ile ${h.en_yuksek}° arası`
+  return `hissedilen ${derece}, ${h.yagis >= 50 ? (h.kar ? 'kar' : 'yağmur') + ' bekleniyor' : 'yağış beklenmiyor'}.`
+}
 
 export const dolu = (o: Ozellikler) =>
   Boolean(o.tur && o.renkler.length && o.mevsimler.length && o.tarzlar.length)

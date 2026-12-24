@@ -7,7 +7,7 @@ import pytest
 
 from app import unutulan
 from app.hava import HavaHatasi, havaci
-from app.kombin import MEVSIM, TARZLAR, _baska_kombin_var, _yalniz_onunla, ele, kontrol, yerleri
+from app.kombin import MEVSIM, TARZLAR, _yalniz_onunla, baska_kombin_var, ele, kontrol, yerleri
 from app.main import app
 from app.unutulan import giyilebilir_gun
 from app.veritabani import havuz
@@ -196,7 +196,7 @@ def test_34_baska_kombin_kalmadiysa_asistana_sorulmaz(ben, kombin):
 
 
 def test_34_kombin_sayisi_kurallarla_ayni():
-    """`_baska_kombin_var` sayısı, `kontrol`den geçen bütün kombinlerin sayısıyla aynı."""
+    """`baska_kombin_var` sayısı, `kontrol`den geçen bütün kombinlerin sayısıyla aynı."""
     roller = ["üst", "üst", "alt", "elbise", "ayakkabı", "ayakkabı", "katman", "katman", "şapka"]
     for hava in ("soğuk", "ılık"):
         for zorunlu in (None, 1, 3, 4, 5, 7, 9):
@@ -216,8 +216,8 @@ def test_34_kombin_sayisi_kurallarla_ayni():
                 for k in combinations(numaralar, n)
                 if not kontrol(list(k), uygun, hava, zorunlu)
             ]
-            assert hepsi and not _baska_kombin_var(uygun, hava, hepsi, zorunlu)
-            assert _baska_kombin_var(uygun, hava, hepsi[1:], zorunlu)
+            assert hepsi and not baska_kombin_var(uygun, hava, hepsi, zorunlu)
+            assert baska_kombin_var(uygun, hava, hepsi[1:], zorunlu)
 
 
 def test_34_uygun_yerler_bastan_soylenir(ben, hesap, kombin):

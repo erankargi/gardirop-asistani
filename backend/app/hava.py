@@ -2,7 +2,7 @@
 
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
@@ -18,6 +18,7 @@ yol = APIRouter(prefix="/api/hava")
 ADRES = "https://api.open-meteo.com/v1/forecast"
 SAAT_DILIMI = ZoneInfo("Europe/Istanbul")
 SAKLAMA = 60 * 60
+PLAN_GUNU = 5  # haftalık plan için bugünden sonraki kaç günün tahmini alınır
 HAVA_YOK = "Hava durumu alınamadı. Havayı kendin seç."  # 502 ile gider; ekran elle seçimi açar
 KAR_KODLARI = {71, 73, 75, 77, 85, 86}
 Sinif = Literal["sıcak", "ılık", "soğuk"]
@@ -61,31 +62,55 @@ def ozetle(saatlik: dict[str, list[Any]], saat: int) -> Hava:
 _son: tuple[float, str, dict[str, list[Any]]] | None = None
 
 
-def getir() -> Hava:
-    """Hissedilen sıcaklığı verir. Cevap bir saat saklanır."""
+def _saatlik(simdi: datetime) -> dict[str, list[Any]]:
+    """Bugünün ve sonraki günlerin saatlik tahmini, tek istekle. Cevap bir saat saklanır."""
     global _son
-    simdi = datetime.now(SAAT_DILIMI)
     gun = simdi.date().isoformat()
+    if not _son or _son[1] != gun or time.monotonic() - _son[0] > SAKLAMA:
+        yanit = httpx.get(
+            ADRES,
+            params={
+                "latitude": ayar.ENLEM,
+                "longitude": ayar.BOYLAM,
+                "hourly": "apparent_temperature,precipitation_probability,weather_code",
+                "timezone": str(SAAT_DILIMI),
+                "start_date": gun,
+                "end_date": (simdi.date() + timedelta(days=PLAN_GUNU)).isoformat(),
+            },
+            timeout=8,
+        )
+        yanit.raise_for_status()
+        _son = (time.monotonic(), gun, yanit.json()["hourly"])
+    return _son[2]
+
+
+def _dene[T](oku: Callable[[datetime], T]) -> T:
+    global _son
     try:
-        if not _son or _son[1] != gun or time.monotonic() - _son[0] > SAKLAMA:
-            yanit = httpx.get(
-                ADRES,
-                params={
-                    "latitude": ayar.ENLEM,
-                    "longitude": ayar.BOYLAM,
-                    "hourly": "apparent_temperature,precipitation_probability,weather_code",
-                    "timezone": str(SAAT_DILIMI),
-                    "start_date": gun,
-                    "end_date": gun,
-                },
-                timeout=8,
-            )
-            yanit.raise_for_status()
-            _son = (time.monotonic(), gun, yanit.json()["hourly"])
-        return ozetle(_son[2], simdi.hour)
+        return oku(datetime.now(SAAT_DILIMI))
     except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as h:
         _son = None
         raise HavaHatasi(type(h).__name__) from None
+
+
+def getir() -> Hava:
+    """Bugünün hissedilen sıcaklığı."""
+    return _dene(lambda simdi: ozetle(_saatlik(simdi), simdi.hour))
+
+
+def haftayi_getir() -> dict[date, Hava]:
+    """Yarından başlayarak PLAN_GUNU günün tahmini."""
+
+    def oku(simdi: datetime) -> dict[date, Hava]:
+        saatlik = _saatlik(simdi)
+        return {
+            simdi.date() + timedelta(days=n): ozetle(
+                {ad: liste[24 * n : 24 * (n + 1)] for ad, liste in saatlik.items()}, 9
+            )
+            for n in range(1, PLAN_GUNU + 1)
+        }
+
+    return _dene(oku)
 
 
 Havaci = Callable[[], Hava]
@@ -94,6 +119,14 @@ Havaci = Callable[[], Hava]
 def havaci() -> Havaci:
     """Testlerde sahtesiyle değiştirilir."""
     return getir
+
+
+HaftaHavasi = Callable[[], dict[date, Hava]]
+
+
+def hafta_havasi() -> HaftaHavasi:
+    """Testlerde sahtesiyle değiştirilir."""
+    return haftayi_getir
 
 
 @yol.get("")

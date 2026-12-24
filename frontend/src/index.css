@@ -165,3 +165,20 @@ dd { margin: 0; }
 .secili img { width: 56px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; }
 .yan { display: block; margin: 18px 0; text-align: center; color: var(--soluk); }
 .hepsi { width: 100%; margin-top: 14px; }
+p.yan { display: flex; justify-content: center; gap: 24px; }
+
+.gun { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px; margin-top: 12px; }
+.gun h2 { font-size: 18px; margin: 0; }
+.gun p { margin: 8px 0; }
+.gun .hava { margin: 2px 0 10px; }
+.gun select { width: 100%; }
+.gun .eskidi { opacity: 0.45; }
+.dizi { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dizi a { display: grid; gap: 4px; font-size: 13px; line-height: 1.25; text-decoration: none; }
+.dizi img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; background: #dfe5e2; }
+.dizi .kesik { object-fit: contain; background: none; }
+.ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.ikili button { padding: 0 8px; }
+.plan { flex-direction: column; }
+.plan p { margin: 0; }
+.gun .hava::first-letter { text-transform: uppercase; }

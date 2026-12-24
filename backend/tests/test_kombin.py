@@ -282,10 +282,14 @@ def test_17_dunden_kalan_kombin_bugune_yazilmaz(ben, dolap, kombin):
 
 def test_17_parca_silinince_kombin_bozulmaz(ben, dolap, kombin):
     kombin.cevaplar = [dolap[:4]]
-    iste(ben)
+    k = iste(ben).json()["id"]
+    ben.post(f"/api/kombinler/{k}/giydim")
     for p in dolap[:3]:
         ben.delete(f"/api/parcalar/{p}")
-    assert len(bugun(ben)[0]["parcalar"]) == 1
+    assert len(bugun(ben)[0]["parcalar"]) == 1  # giyildiyse kalan parçasıyla durur
+    ben.delete(f"/api/kombinler/{k}/giydim")
+    assert bugun(ben) == []  # giyilmediyse eksik kombin önerilmez
+    ben.post(f"/api/kombinler/{k}/giydim")
     ben.delete(f"/api/parcalar/{dolap[3]}")
     assert bugun(ben) == []
 

@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiHatasi, fotografAdresi, type Hava, type HavaSinifi, type Kombin, type ParcaDetayi } from '../api'
-import { adi, YERLER } from '../kiyafet'
+import { adi, havaYaz, YERLER } from '../kiyafet'
 import KombinGorseli from './KombinGorseli'
 import { Baslik, Secenekler } from './ortak'
 
 const HAVALAR: HavaSinifi[] = ['sıcak', 'ılık', 'soğuk']
-
-const havaYaz = (h: Hava) => {
-  const derece = h.en_dusuk === h.en_yuksek ? `${h.en_dusuk}°` : `${h.en_dusuk}° ile ${h.en_yuksek}° arası`
-  return `${h.sehir}: hissedilen ${derece}, ${h.yagis >= 50 ? (h.kar ? 'kar' : 'yağmur') + ' bekleniyor' : 'yağış beklenmiyor'}.`
-}
 
 /** `parcaId`: kombinde mutlaka olacak parça. */
 export default function Bugun({ parcaId }: { parcaId?: number }) {
@@ -103,7 +98,7 @@ export default function Bugun({ parcaId }: { parcaId?: number }) {
           {secenek?.neden ? <span><b>{adi(parca)}</b></span> : <span>Kombinde <b>{adi(parca)}</b> mutlaka olacak.</span>}
         </p>
       )}
-      {!havaYok && <p className="hava">{hava ? havaYaz(hava) : 'Hava durumuna bakılıyor…'}</p>}
+      {!havaYok && <p className="hava">{hava ? `${hava.sehir}: ${havaYaz(hava)}` : 'Hava durumuna bakılıyor…'}</p>}
       {havaYok && (
         <>
           <p role="alert">Hava durumu alınamadı. Havayı kendin seç.</p>
@@ -125,6 +120,9 @@ export default function Bugun({ parcaId }: { parcaId?: number }) {
             <KombinGorseli key={gosterilen.id} kombin={gosterilen} />
           </div>
           <p className="neden">{gosterilen.neden}</p>
+          {!havaYok && hava && !gosterilen.giyildi && hava.sinif !== gosterilen.hava && (
+            <p className="not">Bu kombin {gosterilen.hava} havaya göre kuruldu, bugün hava {hava.sinif}. "Başka öner" diyebilirsin.</p>
+          )}
           {gosterilen.notlar.map((n) => <p key={n} className="not">{n}</p>)}
           {uyari /* düğmelerin yanında: sayfanın altındayken görülsün */}
           <div className="alt">
@@ -142,7 +140,9 @@ export default function Bugun({ parcaId }: { parcaId?: number }) {
           </div>
         </section>
       )}
-      {!parcaId && !bekliyor && <a className="yan" href="#/unutulan">Unutulan parçalar</a>}
+      {!parcaId && !bekliyor && (
+        <p className="yan"><a href="#/hafta">Haftalık plan</a><a href="#/unutulan">Unutulan parçalar</a></p>
+      )}
     </main>
   )
 }

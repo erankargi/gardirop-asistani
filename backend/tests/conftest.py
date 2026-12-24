@@ -1,6 +1,7 @@
 import io
 import os
 import tempfile
+from datetime import timedelta
 
 # Uygulama yüklenmeden önce: testler gerçek dolaba ve gerçek Gemini'ye dokunmaz.
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", "postgresql:///gardirop_test")
@@ -12,9 +13,10 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import giris
-from app.gemini import KombinCevabi, kombinci, taniyici
-from app.hava import havaci, ozetle
+from app.gemini import KombinCevabi, hafta_kombinci, kombinci, taniyici
+from app.hava import hafta_havasi, havaci, ozetle
 from app.kiyafet import Ozellikler
+from app.kombin import bugun
 from app.main import app
 from app.veritabani import havuz
 
@@ -48,6 +50,25 @@ class SahteKombinci:
         if isinstance(c, Exception):
             raise c
         return KombinCevabi(parcalar=c, neden="Renkleri uyumlu.")
+
+
+class SahteHaftaKombinci:
+    """`cevaplar`: her istek için, günlerin sırasıyla parça listeleri; None olan gün cevapsız kalır."""
+
+    def __init__(self):
+        self.cevaplar, self.sorular = [], []
+
+    def __call__(self, metin, gunler):
+        self.sorular.append((metin, gunler))
+        c = self.cevaplar.pop(0)
+        if isinstance(c, Exception):
+            raise c
+        assert len(c) == len(gunler)
+        return {
+            ad: KombinCevabi(parcalar=p, neden="Renkleri uyumlu.")
+            for ad, p in zip(gunler, c, strict=True)
+            if p
+        }
 
 
 def hava(derece, yagis=0):
@@ -89,6 +110,18 @@ def kombin(gemini):
     sahte.derece = 8
     app.dependency_overrides[kombinci] = lambda: sahte
     app.dependency_overrides[havaci] = lambda: lambda: hava(sahte.derece)
+    return sahte
+
+
+@pytest.fixture
+def hafta(kombin):
+    """Sahte haftalık asistan; `hafta.dereceler` yarından başlayan 5 günün havası."""
+    sahte = SahteHaftaKombinci()
+    sahte.dereceler = [8] * 5
+    app.dependency_overrides[hafta_kombinci] = lambda: sahte
+    app.dependency_overrides[hafta_havasi] = lambda: (
+        lambda: {bugun() + timedelta(days=n): hava(d) for n, d in enumerate(sahte.dereceler, 1)}
+    )
     return sahte
 
 

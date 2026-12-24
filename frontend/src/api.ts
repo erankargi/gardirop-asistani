@@ -49,6 +49,18 @@ export interface Kombin {
   parcalar: { id: number; tur: string; renkler: string[]; fotograf_id: number }[]
 }
 
+export interface PlanGunu {
+  gun: string
+  hava: Hava | null
+  kombin: Kombin | null
+  uyarilar: string[]
+}
+/** `hatalar`: kombini kurulamayan günlerin nedeni. */
+export interface Hafta {
+  gunler: PlanGunu[]
+  hatalar: Record<string, string>
+}
+
 export interface Cevap {
   karar: 'al' | 'bekle'
   ad: string
@@ -152,6 +164,10 @@ export const api = {
   /** `hava` yalnızca hava durumu alınamadıysa dolu; `istemedigi`: "Başka öner" denilen kombin; `parca`: mutlaka olacak parça. */
   kombin: (yer: string, hava?: HavaSinifi, istemedigi?: number, parca?: number) =>
     istek<Kombin>('POST', '/kombinler', { yer, hava, istemedigi, parca }),
+  hafta: () => istek<Hafta>('GET', '/hafta'),
+  /** `yer` boşsa o günün planı kaldırılır; `yenile`: "Başka öner". */
+  haftayiHazirla: (gunler: { gun: string; yer: string | null; yenile?: boolean }[]) =>
+    istek<Hafta>('POST', '/hafta', { gunler }),
   gorsel: (id: number, parcalar: Kombin['parcalar'], yeniden = false) => {
     // Ekran aynı anda iki kez açılırsa tek istek gider; Gemini'nin ücretsiz sınırı boşa harcanmaz.
     // Parça bu arada düzeltildiyse süren istek eski görseli getirir, yenisi istenir.
