@@ -151,10 +151,9 @@ export default function KombinCizimi({ parcalar }: { parcalar: Parca[] }) {
     .filter((p) => SIRA.includes(p.tur))
     .sort((a, b) => SIRA.indexOf(a.tur) - SIRA.indexOf(b.tur))
   return (
-    <svg className="cizim" viewBox="44 4 232 600" role="img" aria-label={`Çizim: ${[...cizilen].reverse().map(adi).join(', ')}`}>
+    <svg className="cizim" viewBox={cizilen.some((p) => p.tur === 'şapka') ? '44 4 232 600' : '44 72 232 532'} role="img" aria-label={`Çizim: ${[...cizilen].reverse().map(adi).join(', ')}`}>
       <g className="manken">
-        <ellipse cx="160" cy="54" rx="25" ry="31" />
-        <path d="M149 78H171V104L208 116V300L204 580H182L160 340L138 580H116L112 300V116L149 104Z" />
+        <path d="M208 116V300L204 580H182L160 340L138 580H116L112 300V116Z" />
         <Cift><path d="M110 114Q92 120 87 146L64 300Q62 316 72 318Q82 316 84 302L112 176Z" /></Cift>
       </g>
       {cizilen.map((p) => {

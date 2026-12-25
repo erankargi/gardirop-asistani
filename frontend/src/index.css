@@ -124,11 +124,20 @@ dd { margin: 0; }
 .kombin { margin-top: 24px; border-top: 1px solid var(--cizgi); padding-top: 8px; }
 .kombin h2 { margin-bottom: 14px; }
 .kombin h2::first-letter { text-transform: uppercase; }
-.giyili { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 12px; align-items: center; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 14px; }
-.giyili ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.giyili a { display: grid; gap: 4px; font-size: 14px; text-decoration: none; font-weight: 600; line-height: 1.25; }
-.giyili li img { width: 52px; height: 66px; flex: none; object-fit: cover; border-radius: 8px; background: #dfe5e2; }
-.giyili li .kesik { object-fit: contain; padding: 4px; background: var(--zemin); }
+.giyili { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; align-items: center; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; padding: 14px 10px; }
+.giyili ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.giyili a { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 6px; align-items: center; text-decoration: none; font-size: 12px; line-height: 1.3; color: var(--soluk); }
+.giyili b { display: block; width: fit-content; border-bottom: 1px solid; margin-bottom: 3px; color: var(--yazi); font: 700 15px/1.25 'DIN Condensed', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.giyili li img { display: block; width: 100%; height: 86px; object-fit: contain; }
+.giyili .uzun img { height: 124px; }
+.giyili .kisa img { height: 46px; }
+@media (min-width: 560px) {
+  .giyili a { grid-template-columns: 84px minmax(0, 1fr); font-size: 14px; }
+  .giyili b { font-size: 19px; }
+  .giyili li img { height: 124px; }
+  .giyili .uzun img { height: 180px; }
+  .giyili .kisa img { height: 62px; }
+}
 .cizim { display: block; width: 100%; max-height: 420px; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .cizim .manken { fill: #e1e7e4; stroke: none; }
 .cizim .ikinci-renk { fill: var(--ikinci); }

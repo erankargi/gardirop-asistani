@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 from app import ayar
 from app import kesim as kesim_modulu
 from app.gemini import AsistanHatasi, Yerler, yer_bulucu
-from app.giydir import ALTLAR, RENK_KODU, SIRA, YERI, Giysi, aynala, giydir, puruzsuz, tek_basina
+from app.giydir import ALTLAR, RENK_KODU, SIRA, Giysi, aynala, giydir, puruzsuz, tek_basina
 from app.kesim import daralt, genislet, kes, kesici, saglam_yari
 from app.kiyafet import Renk
 from app.main import app
@@ -68,7 +68,7 @@ def test_19_gorsel_gelir_ve_her_fotograf_bir_kez_sorulur(ben, yer):
     k = kur(ben, yer, idler)
     y = al(ben, k)
     assert y.status_code == 200 and y.headers["content-type"] == "image/webp"
-    assert Image.open(io.BytesIO(y.content)).height == 1812
+    assert Image.open(io.BytesIO(y.content)).height > 1400
     assert al(ben, k).status_code == 200
     assert sorted(n for s in yer.sorulan for n in s) == sorted(idler)
     assert "siyah mont" in {ad for s in yer.sorulan for ad in s.values()}
@@ -202,9 +202,8 @@ def test_her_tur_figure_giydirilir(tur):
         digerleri.append(Giysi("pantolon", ["mavi"], mavi))
     resim = giydir([Giysi(tur, ["kırmızı"], kirmizi), *digerleri])
     a = np.asarray(resim).astype(int)
-    orta = slice(a.shape[1] // 2 - 20, a.shape[1] // 2 + 20)
-    y = 200 if tur == "şapka" else (YERI[tur][0] + 60) * 3
-    assert a[y - 60 : y - 30, orta, 0].mean() > 180 and a[y - 60 : y - 30, orta, 1].mean() < 60
+    assert ((a[..., 0] > 180) & (a[..., 1] < 60) & (a[..., 2] < 60)).sum() > 20_000
+    assert (a[:6] == 255).all()  # figürün başı yok, en üstte giysi başlar
 
 
 def test_kesimi_olmayan_ust_rengiyle_cizilir_alt_ise_gorseli_kurdurmaz():
@@ -296,6 +295,77 @@ def test_kirinti_kadar_ayakkabi_gorseli_bozmaz(boyut):
     pantolon = Giysi("pantolon", ["mavi"], Image.new("RGBA", (300, 600), "blue"))
     assert giydir([Giysi("tişört", ["yeşil"], None), pantolon, ayak]) is not None
     assert tek_basina(ayak) is not None
+
+
+def renkte(resim, renk):
+    a = np.asarray(resim).astype(int)[..., :3]
+    return (np.abs(a - renk) < 60).all(-1)
+
+
+def test_onu_kapali_mont_acilir_icindeki_montun_disina_tasmaz():
+    mont = Image.new("RGBA", (300, 300), "red")
+    mont.paste((0, 0, 0, 0), (0, 0, 60, 60))  # omuzlar
+    mont.paste((0, 0, 0, 0), (240, 0, 300, 60))
+    pantolon = Giysi("pantolon", ["mavi"], Image.new("RGBA", (200, 600), "blue"))
+    ayak = Giysi("ayakkabı", ["mavi"], ayakkabi_cifti("blue", "blue"))
+    ic = Giysi("sweatshirt", ["yeşil"], Image.new("RGBA", (400, 300), (0, 200, 0)))  # monttan geniş
+    resim = giydir([Giysi("mont", ["kırmızı"], mont), ic, pantolon, ayak])
+    kirmizi, yesil = renkte(resim, (255, 0, 0)), renkte(resim, (0, 200, 0))
+    en = yesil.sum(1)
+    assert en[600] > en[300] > 0  # aşağı indikçe açılır
+    ys, xs = np.nonzero(yesil)
+    for y in np.unique(ys):
+        assert np.nonzero(kirmizi[y])[0].min() < xs[ys == y].min()
+        assert np.nonzero(kirmizi[y])[0].max() > xs[ys == y].max()
+
+
+@pytest.mark.parametrize("ust", [Image.new("RGBA", (400, 300), (0, 200, 0)), None])
+def test_yelegin_yanindan_icteki_ustun_kollari_gorunur(ust):
+    yelek = Giysi("yelek", ["kırmızı"], Image.new("RGBA", (150, 300), "red"))
+    pantolon = Giysi("pantolon", ["mavi"], Image.new("RGBA", (200, 600), "blue"))
+    ayak = Giysi("ayakkabı", ["mavi"], ayakkabi_cifti("blue", "blue"))
+    resim = giydir([yelek, Giysi("uzun kollu", ["yeşil"], ust), pantolon, ayak])
+    a = np.asarray(resim).astype(int)
+    yesil = (a[..., 1] > a[..., 0] + 20) & (a[..., 1] > a[..., 2] + 20)
+    kirmizi = np.nonzero(renkte(resim, (255, 0, 0)).any(0))[0]
+    assert yesil[:, : kirmizi[0] - 20].sum() > 5000 and yesil[:, kirmizi[-1] + 20 :].sum() > 5000
+
+
+def test_acik_montun_tirtikli_kenari_duzelir_ici_astarla_dolar():
+    mont = Image.new("RGBA", (300, 300), "red")
+    for y in range(300):
+        mont.paste((0, 0, 0, 0), (110 + (y // 10 % 3) * 5, y, 190 - (y // 7 % 3) * 5, y + 1))
+    tam = tek_basina(Giysi("mont", ["kırmızı"], mont))
+    kirmizi = renkte(tam, (255, 0, 0))
+    sol_kenar = np.array([np.nonzero(~satir)[0][0] for satir in kirmizi[80:280]])
+    assert np.abs(np.diff(sol_kenar)).max() <= 2
+    a = np.asarray(tam)
+    assert a[150, 150, 3] == 255 and a[150, 150, 0] < 180  # montun koyusu bir astar
+
+
+def test_duz_serilen_pantolonun_beli_oldugu_gibi_kalir():
+    pantolon = Image.new("RGBA", (300, 600))
+    ImageDraw.Draw(pantolon).polygon([(40, 0), (260, 0), (299, 599), (0, 599)], fill="blue")
+    assert tek_basina(Giysi("pantolon", ["mavi"], pantolon)) is pantolon
+    pantolon.paste((0, 0, 0, 0), (0, 0, 90, 80))  # cepteki el beli kapatmış
+    tam = np.asarray(tek_basina(Giysi("pantolon", ["mavi"], pantolon)))
+    assert (tam[4:80, 60:90, 3] > 200).all()
+    dizde = Image.new("RGBA", (300, 240), "blue")
+    dizde.paste((0, 0, 0, 0), (100, 0, 200, 90))  # uzun sweatshirt'ün ucu dörtte birden aşağı iniyor
+    tam = np.asarray(tek_basina(Giysi("eşofman", ["mavi"], dizde)))
+    assert (tam[4:40, tam.shape[1] // 2, 3] > 200).all()
+
+
+def test_ust_uste_duran_ayakkabilarda_ondeki_tek_giyilir():
+    """Ürün görselinde iki tek birbirine değer; figürde dört ayakkabı çıkmasın."""
+    cift = Image.new("RGBA", (400, 160))
+    cift.paste("blue", (0, 40, 250, 130))
+    cift.paste("red", (160, 60, 400, 160))
+    g = Giysi("ayakkabı", ["kırmızı"], cift, ((0.4, 1.0), (0.0, 0.625)))
+    assert tek_basina(g) is cift
+    pantolon = Giysi("pantolon", ["yeşil"], Image.new("RGBA", (200, 600), (0, 200, 0)))
+    resim = giydir([Giysi("tişört", ["yeşil"], None), pantolon, g])
+    assert renkte(resim, (255, 0, 0)).sum() > 5 * renkte(resim, (0, 0, 255)).sum()
 
 
 def test_kumas_ornegine_fermuar_girmez():

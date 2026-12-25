@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react'
 import { api, fotografAdresi, kesimAdresi, type Kombin } from '../api'
 import { adi } from '../kiyafet'
 import KombinCizimi from './KombinCizimi'
-import { Benekler } from './ortak'
+
+// Yandaki liste figürle aynı sırada iner: en üstte şapka, en altta ayakkabı.
+const TURLER_USTTEN = [
+  'şapka', 'mont', 'ceket', 'yelek', 'elbise', 'sweatshirt', 'gömlek', 'uzun kollu', 'polo', 'tişört',
+  'pantolon', 'eşofman', 'şort', 'etek', 'ayakkabı',
+]
+const UZUN = ['pantolon', 'eşofman', 'elbise']
 
 /** Figür ve parça listesi; `id` yoksa kombin kaydedilmemiştir. Önce çizim ve fotoğraflar durur; kesilmiş hâlleri hazır olunca yerlerine geçer. */
 export default function KombinGorseli({ kombin }: { kombin: Pick<Kombin, 'parcalar'> & { id?: number } }) {
@@ -53,15 +59,15 @@ export default function KombinGorseli({ kombin }: { kombin: Pick<Kombin, 'parcal
         )}
       </div>
       <ul>
-        {kombin.parcalar.map((p) => (
-          <li key={p.id}>
-            <a href={`#/parca/${p.id}`}>
+        {[...kombin.parcalar].sort((a, b) => TURLER_USTTEN.indexOf(a.tur) - TURLER_USTTEN.indexOf(b.tur)).map((p) => (
+          <li key={p.id} className={UZUN.includes(p.tur) ? 'uzun' : p.tur === 'ayakkabı' ? 'kisa' : undefined}>
+            <a href={`#/parca/${p.id}`} aria-label={adi(p)}>
+              <span><b>{p.tur}</b> {p.renkler.join(', ')}</span>
               {kesilen.includes(p.id) ? (
                 <img className="kesik" src={kesimAdresi(p.id)} alt="" />
               ) : (
                 <img src={fotografAdresi(p.fotograf_id)} alt="" />
               )}
-              <span><Benekler renkler={p.renkler} /> {adi(p)}</span>
             </a>
           </li>
         ))}
