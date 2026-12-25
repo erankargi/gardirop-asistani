@@ -113,6 +113,13 @@ def giysi_oku(p: dict[str, Any]) -> Giysi:
         return Giysi(p["tur"], p["renkler"], None)
     with Image.open(kesim) as acik:
         resim = puruzsuz(acik.convert("RGBA"))
+    if p["yerler"] and p["tur"] == "ayakkabı":
+        kutular = [y.kutu for y in Yerler.model_validate(p["yerler"]).parcalar if y.no == p["id"]]
+        if kutular:
+            sol, sag = min(k[1] for k in kutular), max(k[3] for k in kutular)
+            kutular.sort(key=lambda k: -k[2])  # altı en aşağıda olan tek öndedir
+            tekler = tuple(((k[1] - sol) / (sag - sol), (k[3] - sol) / (sag - sol)) for k in kutular)
+            return Giysi(p["tur"], p["renkler"], resim, tekler)
     if p["yerler"] and p["tur"] in (*USTLER, *KATMANLAR) and resim.width >= DAR * resim.height:
         with Image.open(ayar.FOTOGRAF_KLASORU / p["dosya"]) as foto:
             en = resim.width * 1000 / foto.width
